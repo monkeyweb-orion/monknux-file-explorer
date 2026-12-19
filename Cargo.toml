@@ -1,0 +1,44 @@
+[package]
+name = "monknux"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Fast terminal file explorer with document preview for Linux"
+authors = ["Fernando Rodrigues <fernando@monkey.eng.br>"]
+license = "MIT"
+repository = "https://github.com/monkeyweb-orion/monknux-file-explorer"
+readme = "README.md"
+keywords = ["file-manager", "terminal", "tui", "preview", "linux"]
+categories = ["command-line-utilities", "filesystem"]
+exclude = [".github", "packaging"]
+
+[dependencies]
+bzip2 = "0.6.1"
+calamine = "0.39.0"
+crossterm = "0.29"
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+libc = "0.2.191"
+lzma-rust2 = { version = "0.26.1", default-features = false, features = ["std", "xz"] }
+memchr = "2.8.4"
+pdf-extract = "0.12"
+pulldown-cmark = { version = "0.13", default-features = false }
+quick-xml = "0.42.0"
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+ruzstd = "0.9.1"
+syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-fancy"] }
+tar = { version = "0.4.47", default-features = false }
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
+unicode-segmentation = "1.14.0"
+unicode-width = "0.2.3"
+zip = { version = "9.7.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+# panic = "unwind" (padrão) é necessário: o worker de preview isola panics.
+
+# Dependências otimizadas também em debug; sem isso o realce fica lento.
+[profile.dev.package."*"]
+opt-level = 2

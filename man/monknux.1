@@ -1,0 +1,88 @@
+.TH MONKNUX 1 "2026-12-18" "monknux 0.1.0" "User Commands"
+.SH NAME
+monknux \- terminal file explorer with document preview
+.SH SYNOPSIS
+.B monknux
+.RI [ FOLDER | FILE ]
+.br
+.B monknux
+.RB [ \-h | \-\-help | \-V | \-\-version ]
+.SH DESCRIPTION
+.B monknux
+browses folders, previews documents, searches by name or content, and manages
+files. It previews source code, Markdown, JSON, YAML, plain text, logs of any size,
+PDF and office documents, and lists, creates and extracts archives.
+.PP
+Without an argument it starts in the current folder. Given a file, it opens that
+file. The interface is in Brazilian Portuguese.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Show usage and keys.
+.TP
+.BR \-V ", " \-\-version
+Show the version.
+.SH KEYS
+.TP
+.B Arrows, h j k l
+Move. Right opens, left goes back.
+.TP
+.BR Enter ", " Space
+Open; open without leaving the sidebar.
+.TP
+.BR Tab ", " Esc
+Switch panel; go back or close.
+.TP
+.BR t ", " v ", " . ", " s
+Tree or list sidebar; icons or list; hidden files; sort order.
+.TP
+.BR / ", " f ", " F
+Filter or find here; search names; search inside files.
+.TP
+.BR L ", " ~
+Type a path; go home.
+.TP
+.BR n ", " N
+New document; new folder.
+.TP
+.BR F2 ", " F6 ", " Del
+Rename; move; remove.
+.TP
+.BR C ", " X
+Compress; extract.
+.TP
+.BR Ctrl+C ", " Ctrl+X ", " Ctrl+V
+Copy; cut; paste.
+.TP
+.BR i ", " e ", " m ", " w
+Properties; edit; and, while reading, toggle rendered view and line wrapping.
+.TP
+.BR g ", " G ", " F
+While reading: start; end; follow the end of a growing file.
+.TP
+.BR ? ", " q
+Help; quit.
+.SH ENVIRONMENT
+.TP
+.BR VISUAL ", " EDITOR
+Editor for the
+.B e
+key. Without them, nano, vim and vi are tried.
+.TP
+.B NO_COLOR
+If set, colours are disabled.
+.SH FILES
+.TP
+.I ~/.config/monknux/config
+Remembered display choices. Honours
+.BR XDG_CONFIG_HOME .
+.TP
+.I ~/.local/share/Trash
+Removed items. Honours
+.BR XDG_DATA_HOME .
+.SH EXIT STATUS
+0 on normal exit, 1 on error.
+.SH BUGS
+Report at https://github.com/monkeyweb-orion/monknux-file-explorer/issues
+.SH SEE ALSO
+.BR pdftotext (1)
