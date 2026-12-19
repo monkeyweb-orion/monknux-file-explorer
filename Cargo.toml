@@ -14,7 +14,7 @@ exclude = [".github", "packaging"]
 
 [dependencies]
 bzip2 = "0.6.1"
-calamine = "0.39.0"
+calamine = "0.40.0"
 crossterm = "0.29"
 flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 libc = "0.2.191"
