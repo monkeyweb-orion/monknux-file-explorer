@@ -249,7 +249,7 @@ fn temp() -> io::Result<File> {
     // /var/tmp fica em disco; /tmp costuma ocupar memória.
     let custom = std::env::var_os("TMPDIR").map(PathBuf::from);
     let dirs = custom.into_iter().chain(["/var/tmp".into(), "/tmp".into()]);
-    let mut last = io::Error::other("sem pasta temporária");
+    let mut last = io::Error::other(tr!("no temporary folder"));
     for d in dirs {
         match temp_in(&d) {
             Ok(f) => return Ok(f),
@@ -276,7 +276,7 @@ fn temp_in(dir: &Path) -> io::Result<File> {
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::other("sem arquivo temporário"))
+    Err(io::Error::other(tr!("no temporary file")))
 }
 
 #[cfg(test)]

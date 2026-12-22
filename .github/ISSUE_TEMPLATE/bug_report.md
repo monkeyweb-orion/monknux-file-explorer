@@ -11,4 +11,5 @@ labels: bug
 **Environment**
 - `monknux --version`:
 - Distribution:
+- Interface language (`$LANG`, `$MONKNUX_LANG`):
 - Terminal and `$TERM`:

@@ -3,7 +3,9 @@
 use crate::app::{App, Focus, Mode};
 use crate::doc::{find_ci, fold, sanitize, wrap};
 use crate::files::{self, Entry, human_size};
+use crate::i18n;
 use crate::ops;
+use crate::perms::{BUTTONS, PRESETS, Perms, file_mode};
 use crate::preview::dim;
 use crate::search::Hit;
 use ratatui::Frame;
@@ -55,6 +57,7 @@ pub fn draw(f: &mut Frame, app: &mut App) {
         Mode::Help => draw_help(f, app),
         Mode::Props => draw_props(f, app),
         Mode::Confirm => draw_confirm(f, app),
+        Mode::Perms => draw_perms(f, app),
         _ => {}
     }
 }
@@ -191,8 +194,8 @@ fn is_cut(app: &App, dir: &Path, e: &Entry) -> bool {
 }
 
 fn empty_text(app: &App) -> TLine<'static> {
-    let t = if app.filter.is_empty() { " (pasta vazia)" } else { " (nada corresponde ao filtro)" };
-    TLine::styled(t, dim())
+    let t = if app.filter.is_empty() { tr!("(empty folder)") } else { tr!("(nothing matches the filter)") };
+    TLine::styled(format!(" {t}"), dim())
 }
 
 fn inner(area: Rect) -> (usize, usize) {
@@ -235,7 +238,7 @@ fn draw_tree(f: &mut Frame, app: &mut App, area: Rect) {
         ]));
     }
     app.tree = Some(t);
-    f.render_widget(Paragraph::new(lines).block(frame(" Árvore ".into(), focused)), area);
+    f.render_widget(Paragraph::new(lines).block(frame(format!(" {} ", tr!("Tree")), focused)), area);
 }
 
 fn draw_list(f: &mut Frame, app: &mut App, area: Rect) {
@@ -247,7 +250,7 @@ fn draw_list(f: &mut Frame, app: &mut App, area: Rect) {
     if lines.is_empty() {
         lines.push(empty_text(app));
     }
-    f.render_widget(Paragraph::new(lines).block(frame(" Arquivos ".into(), focused)), area);
+    f.render_widget(Paragraph::new(lines).block(frame(format!(" {} ", tr!("Files")), focused)), area);
 }
 
 /// Linhas de itens da pasta; `details` acrescenta data e permissões.
@@ -347,18 +350,18 @@ fn draw_results(f: &mut Frame, app: &mut App, area: Rect) {
         }
     }
     if r.hits.is_empty() && r.done {
-        lines.push(TLine::styled(" Nada encontrado.", dim()));
+        lines.push(TLine::styled(format!(" {}", tr!("Nothing found.")), dim()));
     }
     let n = r.hits.len();
-    let count =
-        format!("{n}{} {}", if r.limited() { "+" } else { "" }, if n == 1 { "resultado" } else { "resultados" });
-    let kind = if r.content { "Conteúdo" } else { "Arquivos" };
-    let state = if r.done { "" } else { " · buscando..." };
+    let shown = format!("{n}{}", if r.limited() { "+" } else { "" });
+    let count = trn!(n => shown, "{} result", "{} results");
+    let kind = if r.content { tr!("Content") } else { tr!("Files") };
+    let state = if r.done { String::new() } else { format!(" · {}", tr!("searching...")) };
     let room = w.saturating_sub(count.width() + state.width() + kind.width() + 9);
     let title = format!(" {kind}: \"{}\" · {count}{state} ", clip(&sanitize(&r.query), room));
-    let mut foot = format!(" {} verificados ", r.scanned());
+    let mut foot = format!(" {} ", tr!("{} checked", r.scanned()));
     if r.denied() > 0 {
-        foot.push_str(&format!("· {} sem acesso ", r.denied()));
+        foot.push_str(&format!("· {} ", tr!("{} not accessible", r.denied())));
     }
     let block = frame(title, focused).title_bottom(TLine::from(foot).right_aligned());
     f.render_widget(Paragraph::new(lines).block(block), area);
@@ -366,7 +369,7 @@ fn draw_results(f: &mut Frame, app: &mut App, area: Rect) {
 
 fn main_title(app: &App, view: &str) -> String {
     let n = app.entries.len();
-    format!(" {} [{view}] {n} {} ", clip(&ops::label(&app.dir), 30), if n == 1 { "item" } else { "itens" })
+    format!(" {} [{view}] {} ", clip(&ops::label(&app.dir), 30), trn!(n, "{} item", "{} items"))
 }
 
 fn draw_details(f: &mut Frame, app: &mut App, area: Rect) {
@@ -379,7 +382,7 @@ fn draw_details(f: &mut Frame, app: &mut App, area: Rect) {
     if lines.is_empty() {
         lines.push(empty_text(app));
     }
-    f.render_widget(Paragraph::new(lines).block(frame(main_title(app, "lista"), focused)), area);
+    f.render_widget(Paragraph::new(lines).block(frame(main_title(app, tr!("list")), focused)), area);
 }
 
 fn draw_icons(f: &mut Frame, app: &mut App, area: Rect) {
@@ -434,7 +437,7 @@ fn draw_icons(f: &mut Frame, app: &mut App, area: Rect) {
     if app.view.is_empty() {
         lines.push(empty_text(app));
     }
-    f.render_widget(Paragraph::new(lines).block(frame(main_title(app, "ícones"), focused)), area);
+    f.render_widget(Paragraph::new(lines).block(frame(main_title(app, tr!("icons")), focused)), area);
 }
 
 /// Centraliza `s` em `w` colunas entre duas bordas.
@@ -493,14 +496,14 @@ fn draw_preview(f: &mut Frame, app: &mut App, area: Rect) {
         lines.push(TLine::from(spans));
     }
     if app.doc.lines.is_empty() && app.loading {
-        lines.push(TLine::styled("Carregando...", dim()));
+        lines.push(TLine::styled(tr!("Loading..."), dim()));
     }
 
     let name = app.doc.path.file_name().map_or(String::new(), |n| sanitize(&n.to_string_lossy()));
     let title = if name.is_empty() {
         String::new()
     } else {
-        let following = if app.follow { " · acompanhando" } else { "" };
+        let following = if app.follow { format!(" · {}", tr!("following")) } else { String::new() };
         let kind = format!(" [{}{following}] ", app.doc.kind);
         format!(" {}{kind}", clip(&name, w.saturating_sub(kind.width() + 1)))
     };
@@ -512,9 +515,9 @@ fn draw_preview(f: &mut Frame, app: &mut App, area: Rect) {
         let place = win.size.map_or(String::new(), |size| {
             let at = win.offsets.get(top).copied().unwrap_or(0);
             let pct = if last { 100 } else { at.saturating_mul(100) / size.max(1) };
-            format!(" · {pct}% de {}", files::human_size(size))
+            format!(" · {}", tr!("{}% of {}", pct, files::human_size(size)))
         });
-        block = block.title_bottom(TLine::from(format!(" linha {line}{place} ")).right_aligned());
+        block = block.title_bottom(TLine::from(format!(" {}{place} ", tr!("line {}", line))).right_aligned());
     } else if app.rows.len() > h {
         let pct = (scroll * 100).checked_div(app.max_scroll()).unwrap_or(100);
         let (line, total) = (app.rows.get(scroll).map_or(1, |r| r.line + 1), app.doc.lines.len());
@@ -541,7 +544,7 @@ fn window(text: &str, col: usize, width: usize) -> (usize, usize) {
 fn draw_status(f: &mut Frame, app: &mut App, area: Rect) {
     let mut right = String::new();
     if let Some(c) = &app.clipboard {
-        let verb = if c.cut { "recortado" } else { "copiado" };
+        let verb = if c.cut { tr!("cut") } else { tr!("copied") };
         right = format!("[{verb}: {}]  ", clip(&ops::label(&c.path), 20));
     }
     let (i, n) = match &app.tree {
@@ -596,7 +599,7 @@ fn describe(e: &mut Entry, dir: &Path) -> String {
             if m.is_dir() { "-".into() } else { human_size(m.len()) },
             files::local_time(m.mtime())
         ),
-        None => format!(" inacessível{link}"),
+        None => format!(" {}{link}", tr!("inaccessible")),
     }
 }
 
@@ -617,57 +620,64 @@ fn draw_hints(f: &mut Frame, app: &App, area: Rect) {
             Span::styled(format!("   {help}"), dim()),
         ])
     };
-    const OK: &str = "Enter confirma · Esc cancela";
+    let ok = tr!("Enter confirms · Esc cancels");
     let line = match app.mode {
-        Mode::Filter => prompt("Filtrar", &app.filter, app.filter.len(), OK),
-        Mode::Search => prompt("Buscar", &app.search, app.search.len(), OK),
-        Mode::Jump => prompt("Localizar", &app.jump, app.jump.len(), "Enter abre · Tab próximo · Esc sai"),
+        Mode::Filter => prompt(tr!("Filter"), &app.filter, app.filter.len(), ok),
+        Mode::Search => prompt(tr!("Search"), &app.search, app.search.len(), ok),
+        Mode::Jump => prompt(tr!("Find"), &app.jump, app.jump.len(), tr!("Enter opens · Tab next · Esc exits")),
         Mode::Prompt => match &app.prompt {
-            Some(p) => prompt(&p.label, &p.input.text, p.input.cursor, OK),
+            Some(p) => prompt(&p.label, &p.input.text, p.input.cursor, ok),
             None => TLine::default(),
         },
         _ => {
-            let keys: &[(&str, &str)] = if app.reading() {
+            let keys: &[(&str, &str)] = if app.mode == Mode::Perms {
                 &[
-                    ("?", "ajuda"),
-                    ("Setas", "rolar"),
-                    ("Esc", "voltar"),
-                    ("/", "buscar"),
-                    ("n/N", "próx./ant."),
-                    ("i", "propriedades"),
-                    ("e", "editar"),
-                    ("q", "sair"),
+                    (n_!("Arrows"), n_!("move")),
+                    (n_!("Space"), n_!("check/uncheck")),
+                    ("Tab", n_!("buttons")),
+                    ("Esc", n_!("cancel")),
+                ]
+            } else if app.reading() {
+                &[
+                    ("?", n_!("help")),
+                    (n_!("Arrows"), n_!("scroll")),
+                    ("Esc", n_!("back")),
+                    ("/", n_!("search")),
+                    ("n/N", n_!("next/prev.")),
+                    ("i", n_!("properties")),
+                    ("e", n_!("edit")),
+                    ("q", n_!("quit")),
                 ]
             } else if app.in_results() {
                 &[
-                    ("?", "ajuda"),
-                    ("Setas", "mover"),
-                    ("Enter", "abrir"),
-                    ("o", "mostrar na pasta"),
-                    ("/", "nova busca"),
-                    ("Esc", "fechar busca"),
+                    ("?", n_!("help")),
+                    (n_!("Arrows"), n_!("move")),
+                    ("Enter", n_!("open")),
+                    ("o", n_!("show in folder")),
+                    ("/", n_!("new search")),
+                    ("Esc", n_!("close search")),
                 ]
             } else {
                 &[
-                    ("?", "ajuda"),
-                    ("Setas", "navegar"),
-                    ("Enter", "abrir"),
-                    ("f", "buscar"),
-                    ("F", "no conteúdo"),
-                    ("n/N", "criar"),
-                    ("F2", "renomear"),
-                    ("Del", "remover"),
-                    ("q", "sair"),
+                    ("?", n_!("help")),
+                    (n_!("Arrows"), n_!("navigate")),
+                    ("Enter", n_!("open")),
+                    ("f", n_!("search")),
+                    ("F", n_!("in contents")),
+                    ("n/N", n_!("create")),
+                    ("F2", n_!("rename")),
+                    ("Del", n_!("remove")),
+                    ("q", n_!("quit")),
                 ]
             };
             let mut v = vec![Span::raw(" ")];
             if !app.filter.is_empty() {
-                let t = format!("filtro: {}  ", sanitize(&app.filter));
+                let t = format!("{}  ", tr!("filter: {}", sanitize(&app.filter)));
                 v.push(Span::styled(t, Style::new().fg(Color::Yellow)));
             }
             for (k, d) in keys {
-                v.push(Span::styled(*k, Style::new().bold()));
-                v.push(Span::styled(format!(" {d}  "), dim()));
+                v.push(Span::styled(i18n::tr(k), Style::new().bold()));
+                v.push(Span::styled(format!(" {}  ", i18n::tr(d)), dim()));
             }
             TLine::from(v)
         }
@@ -675,50 +685,51 @@ fn draw_hints(f: &mut Frame, app: &App, area: Rect) {
     f.render_widget(Paragraph::new(line), area);
 }
 
-/// Tecla vazia marca um título de seção.
+/// Tecla vazia marca um título de seção. Mostre com `i18n::tr`.
 pub const HELP: &[(&str, &str)] = &[
-    ("", "Navegar"),
-    ("Setas, hjkl", "mover; direita abre, esquerda volta"),
-    ("Enter", "abrir pasta ou arquivo"),
-    ("Espaço", "abrir sem sair da lista; depois, rolar"),
-    ("Tab", "alternar entre barra lateral e painel"),
-    ("Esc", "voltar / fechar o documento"),
-    ("/", "filtrar, localizar na árvore ou buscar no texto"),
-    ("L, Ctrl+L", "digitar um caminho (Tab completa)"),
-    ("~", "ir para a pasta pessoal"),
-    ("", "Buscar nesta pasta e subpastas"),
-    ("f, Ctrl+F", "arquivos e pastas pelo nome (aceita * e ?)"),
-    ("F, Ctrl+G", "texto dentro de arquivos, PDF, Office e .gz"),
-    ("o", "nos resultados: mostrar na pasta"),
-    ("", "Exibir"),
-    ("t", "barra lateral em árvore ou lista"),
-    ("v", "painel em ícones ou lista"),
-    (".", "mostrar arquivos ocultos"),
-    ("s", "ordenar por nome, tamanho ou data"),
-    ("i", "propriedades"),
-    ("r", "recarregar"),
-    ("", "Arquivos e pastas"),
-    ("n", "criar documento em branco"),
-    ("N, F7", "criar pasta"),
-    ("R, F2", "renomear"),
-    ("m, F6", "mover para outro lugar"),
-    ("Del", "remover (pede confirmação)"),
-    ("c, Ctrl+C", "copiar"),
-    ("x, Ctrl+X", "recortar"),
-    ("p, Ctrl+V", "colar"),
-    ("C", "compactar em .zip, .tar.gz, .tar ou .gz"),
-    ("X", "extrair arquivo compactado"),
-    ("e", "abrir no $EDITOR"),
-    ("", "Ler documento"),
-    ("g / G", "início / fim"),
-    ("F", "acompanhar o fim do arquivo (logs)"),
-    ("b", "página anterior"),
-    ("J / K", "rolar 3 linhas"),
-    ("n / N", "próxima / anterior ocorrência"),
-    ("w", "ligar/desligar quebra de linha"),
-    ("m", "renderizado / código-fonte"),
+    ("", n_!("Navigate")),
+    (n_!("Arrows, hjkl"), n_!("move; right opens, left goes back")),
+    ("Enter", n_!("open folder or file")),
+    (n_!("Space"), n_!("open without leaving the list; then scroll")),
+    ("Tab", n_!("switch between sidebar and panel")),
+    ("Esc", n_!("go back / close the document")),
+    ("/", n_!("filter, find in the tree or search the text")),
+    ("L, Ctrl+L", n_!("type a path (Tab completes)")),
+    ("~", n_!("go to the home folder")),
+    ("", n_!("Search this folder and subfolders")),
+    ("f, Ctrl+F", n_!("files and folders by name (accepts * and ?)")),
+    ("F, Ctrl+G", n_!("text inside files, PDF, Office and .gz")),
+    ("o", n_!("in the results: show in folder")),
+    ("", n_!("Display")),
+    ("t", n_!("sidebar as tree or list")),
+    ("v", n_!("panel as icons or list")),
+    (".", n_!("show hidden files")),
+    ("s", n_!("sort by name, size or date")),
+    ("i", n_!("properties")),
+    ("r", n_!("reload")),
+    ("", n_!("Files and folders")),
+    ("n", n_!("create a blank document")),
+    ("N, F7", n_!("create folder")),
+    ("R, F2", n_!("rename")),
+    ("m, F6", n_!("move somewhere else")),
+    ("Del", n_!("remove (asks for confirmation)")),
+    ("P", n_!("permissions: who reads, changes and runs")),
+    ("c, Ctrl+C", n_!("copy")),
+    ("x, Ctrl+X", n_!("cut")),
+    ("p, Ctrl+V", n_!("paste")),
+    ("C", n_!("compress to .zip, .tar.gz, .tar or .gz")),
+    ("X", n_!("extract an archive")),
+    ("e", n_!("open in $EDITOR")),
+    ("", n_!("Read a document")),
+    ("g / G", n_!("start / end")),
+    ("F", n_!("follow the end of the file (logs)")),
+    ("b", n_!("previous page")),
+    ("J / K", n_!("scroll 3 lines")),
+    ("n / N", n_!("next / previous match")),
+    ("w", n_!("toggle line wrapping")),
+    ("m", n_!("rendered / source code")),
     ("", ""),
-    ("q, Ctrl+Q", "sair"),
+    ("q, Ctrl+Q", n_!("quit")),
 ];
 
 fn popup(f: &mut Frame, title: &str, lines: Vec<TLine>, width: u16) {
@@ -739,28 +750,97 @@ fn draw_help(f: &mut Frame, app: &mut App) {
         .skip(app.help_scroll)
         .take(room)
         .map(|(k, d)| match *k {
-            "" => TLine::styled(format!(" {d}"), Style::new().fg(Color::Cyan).bold()),
-            _ => TLine::from(vec![Span::styled(format!("   {k:<13}"), yellow), Span::raw(*d)]),
+            "" => TLine::styled(format!(" {}", i18n::tr(d)), Style::new().fg(Color::Cyan).bold()),
+            _ => TLine::from(vec![Span::styled(format!("   {:<13} ", i18n::tr(k)), yellow), Span::raw(i18n::tr(d))]),
         })
         .collect();
-    popup(f, " Ajuda (setas rolam, outra tecla fecha) ", lines, 68);
+    popup(f, &format!(" {} ", tr!("Help (arrows scroll, any other key closes)")), lines, 68);
 }
 
 fn draw_confirm(f: &mut Frame, app: &App) {
     let Some(p) = &app.confirm else { return };
-    let what = if p.is_dir() && !p.is_symlink() { "a pasta e todo o seu conteúdo" } else { "o item" };
-    let key = |k: &'static str, d: &'static str| {
-        TLine::from(vec![Span::styled(format!("  {k:<9}"), Style::new().fg(Color::Yellow).bold()), Span::raw(d)])
+    let what = if p.is_dir() && !p.is_symlink() { tr!("the folder and all its contents") } else { tr!("the item") };
+    let key = |k: &str, d: &str| {
+        TLine::from(vec![
+            Span::styled(format!("  {k:<9}"), Style::new().fg(Color::Yellow).bold()),
+            Span::raw(d.to_string()),
+        ])
     };
     let lines = vec![
-        TLine::raw(format!(" Remover {what}:")),
+        TLine::raw(format!(" {}", tr!("Remove {}:", what))),
         TLine::styled(format!(" {}", clip(&ops::label(p), 56)), Style::new().bold()),
         TLine::default(),
-        key("Enter, s", "enviar para a lixeira"),
-        key("D", "apagar de vez (não dá para desfazer)"),
-        key("Esc", "cancelar"),
+        key(tr!("Enter, y"), tr!("move to the trash")),
+        key("D", tr!("delete permanently (cannot be undone)")),
+        key("Esc", tr!("cancel")),
     ];
-    popup(f, " Remover ", lines, 60);
+    popup(f, &format!(" {} ", tr!("Remove")), lines, 60);
+}
+
+fn draw_perms(f: &mut Frame, app: &App) {
+    const W: usize = 62;
+    let Some(p) = &app.perms else { return };
+    let yellow = Style::new().fg(Color::Yellow);
+    let key = |k: &str, d: String| {
+        TLine::from(vec![Span::styled(format!("  {k}  "), yellow.add_modifier(Modifier::BOLD)), Span::raw(d)])
+    };
+    let last = if p.is_dir { tr!("Open") } else { tr!("Execute") };
+    let mut lines = vec![
+        TLine::styled(format!(" {}", clip(&ops::label(&p.path), W - 4)), Style::new().bold()),
+        TLine::styled(format!(" {:<28}{:<10}{:<10}{last}", "", tr!("Read"), tr!("Change")), dim()),
+    ];
+    let who = [tr!("Owner: {}", p.owner), tr!("Group: {}", p.group), tr!("Others").into()];
+    for (row, who) in (0..).zip(who) {
+        let who = clip(&who, 26);
+        let mut spans = vec![Span::raw(format!(" {who}{}", " ".repeat(28 - who.width())))];
+        for col in 0..3 {
+            let mark = if p.mode & Perms::bit(row, col) != 0 { "[x]" } else { "[ ]" };
+            let st = if (row, col) == (p.row, p.col) { Style::new().reversed() } else { Style::new() };
+            spans.extend([Span::styled(mark, st), Span::raw(" ".repeat(7))]);
+        }
+        lines.push(TLine::from(spans));
+    }
+    let show = |m: u32| format!("{} ({m:03o})", files::rwx(m));
+    lines.push(TLine::raw(if p.contents {
+        format!(" {}", tr!("Folders {} · files {}", show(p.mode), show(file_mode(p.mode, false))))
+    } else {
+        format!(" {}", tr!("Result: {}", show(p.mode)))
+    }));
+    // Antes dos atalhos, para continuar visível em telas baixas.
+    if let Some(w) = p.warning() {
+        lines.push(TLine::styled(format!(" {}", tr!("Warning: {}", w)), Style::new().fg(Color::Red).bold()));
+    }
+    if p.contents {
+        lines.push(TLine::styled(format!(" {}", tr!("Applies to everything in the folder; cannot be undone")), yellow));
+    }
+    if let Some((why, mode)) = p.suggestion()
+        && mode != p.mode
+    {
+        lines.push(key("s", tr!("Suggestion: {}", why)));
+    }
+    lines.push(TLine::default());
+    for (i, d) in PRESETS.iter().enumerate() {
+        let mut line = key(&(i + 1).to_string(), i18n::tr(d).to_string());
+        if p.preset(i) == p.mode {
+            line = line.style(Style::new().fg(Color::Cyan).bold());
+        }
+        lines.push(line);
+    }
+    lines.push(if p.is_dir {
+        key("c", tr!("include all contents: {}", if p.contents { tr!("yes") } else { tr!("no") }))
+    } else {
+        key("x", tr!("executable: {}", if p.mode & 0o111 != 0 { tr!("yes") } else { tr!("no") }))
+    });
+    // Em telas baixas os atalhos são cortados, nunca os botões.
+    lines.truncate((f.area().height as usize).saturating_sub(4));
+    lines.push(TLine::default());
+    let button = |col: u32, text: &str| {
+        let on = (p.row, p.col) == (BUTTONS, col);
+        Span::styled(format!("[ {text} ]"), if on { Style::new().reversed().bold() } else { Style::new().bold() })
+    };
+    let buttons = vec![button(0, tr!("Cancel")), Span::raw("    "), button(1, tr!("Apply"))];
+    lines.push(TLine::from(buttons).centered());
+    popup(f, &format!(" {} ", tr!("Permissions")), lines, W as u16);
 }
 
 fn draw_props(f: &mut Frame, app: &App) {
@@ -781,9 +861,9 @@ fn draw_props(f: &mut Frame, app: &App) {
         });
     }
     if p.loading {
-        lines.push(TLine::styled(" Lendo conteúdo...", dim()));
+        lines.push(TLine::styled(format!(" {}", tr!("Reading contents...")), dim()));
     }
-    popup(f, " Propriedades (qualquer tecla fecha) ", lines, w);
+    popup(f, &format!(" {} ", tr!("Properties (any key closes)")), lines, w);
 }
 
 #[cfg(test)]
@@ -837,6 +917,9 @@ mod tests {
                     "c",
                     "\t",
                     "x",
+                    "P",
+                    "c2jl ",
+                    "\x1b",
                     "fa\n",
                     "j",
                     "\x1b",
@@ -891,6 +974,50 @@ mod tests {
             screen(&mut app, w, 20);
             assert_eq!(app.view_width, expected, "terminal de {w} colunas");
         }
+    }
+
+    #[test]
+    fn permissions_popup() {
+        let mut app = App::new(fixture("perms-ui"), None, 80, flat());
+        press(&mut app, "P3c");
+        let s = screen(&mut app, 80, 24);
+        for t in
+            ["Entrar", "rwxrwx---", "rw-rw----", "conteúdo: sim", "não dá para desfazer", "[ Cancelar ]    [ Aplicar ]"]
+        {
+            assert!(s.contains(t), "faltou {t:?} em\n{s}");
+        }
+        press(&mut app, "\x1bjP2jj l ");
+        let s = screen(&mut app, 80, 24);
+        for t in ["Executar", "Cuidado: qualquer usuário", "executável: não"] {
+            assert!(s.contains(t), "faltou {t:?} em\n{s}");
+        }
+        assert!(screen(&mut app, 80, 12).contains("[ Aplicar ]"), "botões visíveis em tela baixa");
+    }
+
+    #[test]
+    fn every_language() {
+        use crate::i18n::{LANGS, Lang, TEST_LANG};
+        let expect = [
+            (Lang::En, ["Tree", "Help (arrows", "4 items", "move to the trash", "[ Apply ]"]),
+            (Lang::PtBr, ["Árvore", "Ajuda (setas", "4 itens", "enviar para a lixeira", "[ Aplicar ]"]),
+            (Lang::Es, ["Árbol", "Ayuda (las", "4 elementos", "enviar a la papelera", "[ Aplicar ]"]),
+            (Lang::Fr, ["Arborescence", "Aide (flèches", "4 éléments", "mettre à la corbeille", "[ Appliquer ]"]),
+        ];
+        assert_eq!(expect.len(), LANGS.len());
+        for (lang, texts) in expect {
+            TEST_LANG.with(|l| l.set(lang));
+            let mut app = App::new(fixture(&format!("lang-{}", lang.code())), None, 80, Prefs::default());
+            let mut seen = screen(&mut app, 100, 30);
+            for keys in ["?", "\x1b\tj\x7f", "\x1bP", "\x1b\x1bi"] {
+                press(&mut app, keys);
+                wait(&mut app);
+                seen += &screen(&mut app, 100, 40);
+            }
+            for t in texts {
+                assert!(seen.contains(t), "{lang:?}: faltou {t:?} em\n{seen}");
+            }
+        }
+        TEST_LANG.with(|l| l.set(Lang::PtBr));
     }
 
     #[test]

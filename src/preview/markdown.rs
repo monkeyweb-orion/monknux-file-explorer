@@ -278,7 +278,7 @@ impl Renderer {
                 self.push_style(|s| s.fg(Color::Blue).add_modifier(Modifier::UNDERLINED));
             }
             Tag::Image { .. } => {
-                self.text("[imagem: ", dim());
+                self.text(&format!("[{}: ", tr!("image")), dim());
             }
             Tag::FootnoteDefinition(s) => {
                 self.gap();

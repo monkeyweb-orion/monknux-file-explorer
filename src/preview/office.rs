@@ -102,8 +102,8 @@ pub fn preview(path: &Path, kind: Kind, width: usize, sink: &Sink) {
         Kind::Epub => "EPUB",
         Kind::Sheet => return sheet::preview(path, sink),
         Kind::Legacy => {
-            let text = "Formato antigo do Office, sem preview.\nSalve como .docx ou .pptx para ler aqui.";
-            return sink.send(Msg::Start(notice(path, "Office antigo", text)));
+            let text = tr!("Old Office format, no preview.\nSave it as .docx or .pptx to read it here.");
+            return sink.send(Msg::Start(notice(path, tr!("old Office"), text)));
         }
     };
     let mut data = vec![];
@@ -123,14 +123,17 @@ pub fn preview(path: &Path, kind: Kind, width: usize, sink: &Sink) {
     let (mut lines, end) = decode(&data);
     if lines.is_empty() {
         let text = if ok && end == Some(END) {
-            "Documento sem texto."
+            tr!("Document without text.")
         } else {
-            "Documento danificado, protegido por senha ou grande demais."
+            tr!("Document damaged, password protected or too large.")
         };
         return sink.send(Msg::Start(notice(path, name, text)));
     }
     if end != Some(END) {
-        lines.push(Line::styled("[documento muito longo: preview limitado]", Style::new().fg(Color::Yellow)));
+        lines.push(Line::styled(
+            format!("[{}]", tr!("document too long: preview limited")),
+            Style::new().fg(Color::Yellow),
+        ));
     }
     let width = Some(width);
     sink.send(Msg::Start(Doc { path: path.into(), kind: name.into(), lines, width, ..Default::default() }));
@@ -175,7 +178,7 @@ fn extract(path: &Path, kind: Kind, width: usize, sink: &Sink, w: &mut impl Writ
     let cut = out.full();
     let lines = out.finish();
     if !ok && lines.is_empty() {
-        return Err(io::Error::other("documento danificado"));
+        return Err(io::Error::other(tr!("damaged document")));
     }
     for l in lines {
         w.write_all(&[LINE])?;
@@ -459,7 +462,8 @@ impl<'a> Out<'a> {
 
     fn image(&mut self, alt: &str) {
         let alt = alt.split_whitespace().collect::<Vec<_>>().join(" ");
-        let t = if alt.is_empty() { "[imagem] ".to_string() } else { format!("[imagem: {alt}] ") };
+        let image = tr!("image");
+        let t = if alt.is_empty() { format!("[{image}] ") } else { format!("[{image}: {alt}] ") };
         self.text(&t, Fmt { italic: true, ..Default::default() });
     }
 }
@@ -823,7 +827,7 @@ fn pptx(z: &mut Zip, out: &mut Out) -> Option<()> {
             break;
         }
         out.begin(Block::Head(2));
-        out.text(&format!("Slide {}", i + 1), Fmt::default());
+        out.text(&tr!("Slide {}", i + 1), Fmt::default());
         out.close();
         if let Some(xml) = part(z, name) {
             slide(&xml, out);
@@ -977,7 +981,7 @@ fn odf(z: &mut Zip, out: &mut Out) -> Option<()> {
             Node::Open("page", _) => {
                 slides += 1;
                 out.begin(Block::Head(2));
-                out.text(&format!("Slide {slides}"), Fmt::default());
+                out.text(&tr!("Slide {}", slides), Fmt::default());
                 out.close();
             }
             Node::Open(tag @ ("p" | "h"), e) => {

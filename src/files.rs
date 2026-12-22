@@ -61,9 +61,9 @@ impl Sort {
     }
     pub fn label(self) -> &'static str {
         match self {
-            Sort::Name => "nome",
-            Sort::Size => "tamanho",
-            Sort::Date => "data",
+            Sort::Name => tr!("name"),
+            Sort::Size => tr!("size"),
+            Sort::Date => tr!("date"),
         }
     }
 }
@@ -166,11 +166,11 @@ pub fn mode_string(m: &Metadata) -> String {
     } else {
         '-'
     };
-    let mut s = String::from(kind);
-    for (i, c) in "rwxrwxrwx".chars().enumerate() {
-        s.push(if m.mode() & (0o400 >> i) != 0 { c } else { '-' });
-    }
-    s
+    format!("{kind}{}", rwx(m.mode()))
+}
+
+pub fn rwx(mode: u32) -> String {
+    "rwxrwxrwx".chars().enumerate().map(|(i, c)| if mode & (0o400 >> i) != 0 { c } else { '-' }).collect()
 }
 
 fn local(secs: i64) -> Option<libc::tm> {
@@ -220,14 +220,9 @@ pub fn from_local(y: u16, mo: u8, d: u8, h: u8, mi: u8, s: u8) -> Option<SystemT
 
 pub fn local_time(secs: i64) -> String {
     let Some(tm) = local(secs) else { return String::from("?") };
-    format!(
-        "{:02}/{:02}/{} {:02}:{:02}",
-        tm.tm_mday,
-        tm.tm_mon + 1,
-        i64::from(tm.tm_year) + 1900,
-        tm.tm_hour,
-        tm.tm_min
-    )
+    let date =
+        crate::i18n::date(i64::from(tm.tm_year) + 1900, format!("{:02}", tm.tm_mon + 1), format!("{:02}", tm.tm_mday));
+    format!("{date} {:02}:{:02}", tm.tm_hour, tm.tm_min)
 }
 
 #[cfg(test)]

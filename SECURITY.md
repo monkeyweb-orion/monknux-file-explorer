@@ -29,6 +29,10 @@ reply within 72 hours.
   and setuid bits and device files are dropped. A symbolic link may still *point* outside
   the folder. Permissions respect your umask. There is no limit on extracted size; `Esc`
   cancels and cleans up.
+- Permissions change only after an explicit confirmation. Symbolic links are never followed.
+  Applying to a whole folder stays on one filesystem, is refused on system folders and never
+  opens up items that look like keys or passwords, which are recognised by name only. Setuid,
+  setgid and sticky bits are kept.
 - Compressed text over a few megabytes is unpacked to an unnamed temporary file, up to
   4 GB or half the free space. It disappears when the document is closed.
 - `pdftotext` and your editor are looked up in `PATH` and run directly, not through a shell.

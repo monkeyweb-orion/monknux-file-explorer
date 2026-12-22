@@ -134,10 +134,10 @@ fn zip_error(e: ZipError) -> io::Error {
     match e {
         ZipError::Io(e) => e,
         ZipError::UnsupportedArchive(m) if m == ZipError::PASSWORD_REQUIRED => {
-            io::Error::other("o arquivo é protegido por senha")
+            io::Error::other(tr!("the archive is password protected"))
         }
-        ZipError::UnsupportedArchive(_) => io::Error::other("método de compactação não suportado"),
-        e => io::Error::other(format!("arquivo compactado inválido ({e})")),
+        ZipError::UnsupportedArchive(_) => io::Error::other(tr!("unsupported compression method")),
+        e => io::Error::other(tr!("invalid archive ({})", e)),
     }
 }
 
@@ -168,7 +168,7 @@ pub fn list_zip(path: &Path, each: &mut dyn FnMut(Item) -> bool) -> io::Result<(
 }
 
 pub fn list_tar(path: &Path, each: &mut dyn FnMut(Item) -> bool) -> io::Result<()> {
-    let Some(mut t) = open_tar(path, None)? else { return Err(io::Error::other("não é um arquivo tar")) };
+    let Some(mut t) = open_tar(path, None)? else { return Err(io::Error::other(tr!("not a tar archive"))) };
     for e in t.entries()? {
         let e = e?;
         let h = e.header();
@@ -212,18 +212,18 @@ pub fn suggest(path: &Path) -> PathBuf {
 /// Interpreta o destino digitado. Uma pasta existente recebe uma nova dentro.
 pub fn extract_target(from: &Path, text: &str, cwd: &Path) -> Result<PathBuf, String> {
     if text.trim().is_empty() {
-        return Err("Digite o destino".into());
+        return Err(tr!("Type the destination").into());
     }
     let mut to = crate::ops::expand(text, cwd);
     if to.is_dir() {
         to.push(base(from));
     }
     if fs::symlink_metadata(&to).is_ok() {
-        return Err(format!("{} já existe", label(&to)));
+        return Err(tr!("{} already exists", label(&to)));
     }
     match to.parent() {
         Some(p) if p.is_dir() => Ok(to),
-        _ => Err("A pasta de destino não existe".into()),
+        _ => Err(tr!("The destination folder does not exist").into()),
     }
 }
 
@@ -248,16 +248,16 @@ fn pack(name: &OsStr) -> Option<Pack> {
 /// Confere se o nome escolhido indica um formato que sabemos criar.
 pub fn check_target(from: &Path, to: &Path) -> Result<(), String> {
     match pack(to.file_name().unwrap_or_default()) {
-        None => Err("Termine o nome com .zip, .tar.gz, .tar ou .gz".into()),
-        Some(Pack::Gz) if from.is_dir() => Err("Uma pasta precisa de .zip ou .tar.gz".into()),
+        None => Err(tr!("End the name with .zip, .tar.gz, .tar or .gz").into()),
+        Some(Pack::Gz) if from.is_dir() => Err(tr!("A folder needs .zip or .tar.gz").into()),
         Some(_) => Ok(()),
     }
 }
 
 /// `created` avisa quem chama que `to` é nosso e pode ser limpo em caso de erro.
 pub fn compress(from: &Path, to: &Path, p: &Progress, created: &mut bool) -> io::Result<()> {
-    let name = from.file_name().ok_or_else(|| io::Error::other("este item não pode ser compactado"))?;
-    let format = pack(to.file_name().unwrap_or_default()).ok_or_else(|| io::Error::other("formato desconhecido"))?;
+    let name = from.file_name().ok_or_else(|| io::Error::other(tr!("this item cannot be compressed")))?;
+    let format = pack(to.file_name().unwrap_or_default()).ok_or_else(|| io::Error::other(tr!("unknown format")))?;
     // Um original privado não pode virar um compactado que todos leem.
     let mode = fs::metadata(from).or_else(|_| fs::symlink_metadata(from))?.mode();
     let mode = mode & 0o666 | 0o600;
@@ -303,7 +303,7 @@ fn children(dir: &Path) -> io::Result<Vec<PathBuf>> {
 }
 
 fn special(path: &Path) -> io::Error {
-    io::Error::other(format!("{}: arquivos especiais não podem ser compactados", label(path)))
+    io::Error::other(tr!("{}: special files cannot be compressed", label(path)))
 }
 
 fn add_tar<W: Write>(t: &mut tar::Builder<W>, path: &Path, rel: &Path, p: &Progress) -> io::Result<()> {
@@ -344,7 +344,7 @@ impl Read for Exact<'_> {
         self.progress.check()?;
         let n = self.inner.read(buf)?;
         if n == 0 && self.left > 0 && !buf.is_empty() {
-            return Err(io::Error::other("o arquivo mudou durante a leitura"));
+            return Err(io::Error::other(tr!("the file changed while being read")));
         }
         self.left -= n as u64;
         self.progress.add(n as u64);
@@ -512,7 +512,7 @@ pub fn extract(from: &Path, to: &Path, p: &std::sync::Arc<Progress>, created: &m
         let _ = out.set_times(FileTimes::new().set_modified(m.modified()?));
         return Ok(());
     } else {
-        return Err(io::Error::other("não é um arquivo compactado reconhecido"));
+        return Err(io::Error::other(tr!("not a recognized archive")));
     }
     p.refuse(later.refused);
     finish(later)?;

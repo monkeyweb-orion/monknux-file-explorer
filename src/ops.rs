@@ -6,6 +6,7 @@
 use crate::archive;
 use crate::doc::sanitize;
 use crate::files::local_iso;
+use crate::perms;
 use std::ffi::{CString, OsStr, OsString};
 use std::fs::{self, DirBuilder, File, FileTimes, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
@@ -38,6 +39,12 @@ pub enum Op {
         from: PathBuf,
         to: PathBuf,
     },
+    /// Muda as permissões; com `contents`, também do que há dentro da pasta.
+    Chmod {
+        path: PathBuf,
+        mode: u32,
+        contents: bool,
+    },
 }
 
 impl Op {
@@ -48,7 +55,8 @@ impl Op {
             | Op::Trash(from)
             | Op::Delete(from)
             | Op::Compress { from, .. }
-            | Op::Extract { from, .. } => from,
+            | Op::Extract { from, .. }
+            | Op::Chmod { path: from, .. } => from,
         }
     }
 }
@@ -58,7 +66,7 @@ pub struct Progress {
     total: AtomicU64,
     done: AtomicU64,
     cancel: AtomicBool,
-    /// Itens que a extração recusou por segurança.
+    /// Itens recusados na extração ou que não puderam mudar de permissão.
     refused: AtomicU64,
 }
 
@@ -69,11 +77,14 @@ impl Progress {
     pub fn set_total(&self, n: u64) {
         self.total.store(n, Relaxed);
     }
+    pub fn cancel(&self) {
+        self.cancel.store(true, Relaxed);
+    }
     pub fn refuse(&self, n: usize) {
         self.refused.store(n as u64, Relaxed);
     }
     pub fn check(&self) -> io::Result<()> {
-        if self.cancel.load(Relaxed) { Err(io::Error::other("cancelado")) } else { Ok(()) }
+        if self.cancel.load(Relaxed) { Err(io::Error::other(tr!("cancelled"))) } else { Ok(()) }
     }
 }
 
@@ -97,7 +108,7 @@ impl Job {
     }
 
     pub fn cancel(&self) {
-        self.progress.cancel.store(true, Relaxed);
+        self.progress.cancel();
     }
 
     /// Resultado, quando terminar.
@@ -105,7 +116,7 @@ impl Job {
         match self.rx.try_recv() {
             Ok(r) => Some(r),
             Err(TryRecvError::Empty) => None,
-            Err(TryRecvError::Disconnected) => Some(Err(io::Error::other("falha interna"))),
+            Err(TryRecvError::Disconnected) => Some(Err(io::Error::other(tr!("internal failure")))),
         }
     }
 
@@ -124,18 +135,20 @@ impl Job {
     }
 
     pub fn label(&self) -> String {
-        let verb = match self.op {
-            Op::Copy { .. } => "Copiando",
-            Op::Move { .. } => "Movendo",
-            Op::Trash(_) | Op::Delete(_) => "Removendo",
-            Op::Compress { .. } => "Compactando",
-            Op::Extract { .. } => "Extraindo",
+        let name = label(self.op.source());
+        let doing = match self.op {
+            Op::Copy { .. } => tr!("Copying {}...", name),
+            Op::Move { .. } => tr!("Moving {}...", name),
+            Op::Trash(_) | Op::Delete(_) => tr!("Removing {}...", name),
+            Op::Compress { .. } => tr!("Compressing {}...", name),
+            Op::Extract { .. } => tr!("Extracting {}...", name),
+            Op::Chmod { .. } => tr!("Changing permissions of {}...", name),
         };
         let pct = match self.percent() {
             0 => String::new(),
             n => format!(" {n}%"),
         };
-        format!("{verb} {}...{pct}  (Esc cancela)", label(self.op.source()))
+        format!("{doing}{pct}  ({})", tr!("Esc cancels"))
     }
 }
 
@@ -145,12 +158,13 @@ pub fn label(p: &Path) -> String {
 
 fn run(op: &Op, p: &Arc<Progress>) -> io::Result<PathBuf> {
     match op {
+        Op::Chmod { path, mode, contents } => perms::apply(path, *mode, *contents, p).map(|()| path.clone()),
         Op::Copy { from, dir } => copy_into(from, dir, p),
         Op::Move { from, to } => move_to(from, to, p).map(|()| to.clone()),
         Op::Trash(path) => {
             let data = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|d| d.is_absolute());
             let data = data.or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".local/share")));
-            let data = data.ok_or_else(|| io::Error::other("pasta pessoal não definida"))?;
+            let data = data.ok_or_else(|| io::Error::other(tr!("home folder not set")))?;
             trash(path, &data.join("Trash"))
         }
         Op::Delete(path) => {
@@ -176,10 +190,10 @@ fn run(op: &Op, p: &Arc<Progress>) -> io::Result<PathBuf> {
 /// Valida um nome digitado pelo usuário.
 pub fn valid_name(name: &str) -> Result<&str, String> {
     match name {
-        "" => Err("Digite um nome".into()),
-        "." | ".." => Err("Nome inválido".into()),
-        n if n.contains(['/', '\0']) => Err("O nome não pode conter /".into()),
-        n if n.len() > 255 => Err("Nome longo demais".into()),
+        "" => Err(tr!("Type a name").into()),
+        "." | ".." => Err(tr!("Invalid name").into()),
+        n if n.contains(['/', '\0']) => Err(tr!("The name cannot contain /").into()),
+        n if n.len() > 255 => Err(tr!("Name too long").into()),
         n => Ok(n),
     }
 }
@@ -190,11 +204,11 @@ pub fn create_file(path: &Path) -> io::Result<()> {
 
 pub fn explain(e: &io::Error) -> String {
     match e.kind() {
-        ErrorKind::AlreadyExists => "já existe um item com esse nome".into(),
-        ErrorKind::PermissionDenied => "sem permissão".into(),
-        ErrorKind::NotFound => "o item não existe mais".into(),
-        ErrorKind::StorageFull => "sem espaço em disco".into(),
-        ErrorKind::ReadOnlyFilesystem => "o disco é somente leitura".into(),
+        ErrorKind::AlreadyExists => tr!("an item with that name already exists").into(),
+        ErrorKind::PermissionDenied => tr!("permission denied").into(),
+        ErrorKind::NotFound => tr!("the item no longer exists").into(),
+        ErrorKind::StorageFull => tr!("no space left on disk").into(),
+        ErrorKind::ReadOnlyFilesystem => tr!("the disk is read-only").into(),
         _ => e.to_string(),
     }
 }
@@ -210,7 +224,7 @@ fn check_not_inside(from: &Path, to: &Path) -> io::Result<()> {
     if fs::symlink_metadata(from)?.is_dir() {
         let parent = to.parent().unwrap_or(Path::new("/")).canonicalize()?;
         if parent.starts_with(from.canonicalize()?) {
-            return Err(io::Error::other("a pasta não pode ir para dentro dela mesma"));
+            return Err(io::Error::other(tr!("a folder cannot go inside itself")));
         }
     }
     Ok(())
@@ -244,9 +258,8 @@ fn move_to(from: &Path, to: &Path, p: &Progress) -> io::Result<()> {
     match rename_new(from, to) {
         Err(e) if e.kind() == ErrorKind::CrossesDevices => {
             copy_all(from, to, true, p)?;
-            remove(from).map_err(|e| {
-                io::Error::other(format!("copiado, mas a origem não foi removida por completo: {}", explain(&e)))
-            })
+            remove(from)
+                .map_err(|e| io::Error::other(tr!("copied, but the source was not fully removed: {}", explain(&e))))
         }
         r => r,
     }
@@ -255,7 +268,7 @@ fn move_to(from: &Path, to: &Path, p: &Progress) -> io::Result<()> {
 // ------------------------------------------------------------------- cópia
 
 fn copy_into(from: &Path, dir: &Path, p: &Progress) -> io::Result<PathBuf> {
-    let name = from.file_name().ok_or_else(|| io::Error::other("este item não pode ser copiado"))?;
+    let name = from.file_name().ok_or_else(|| io::Error::other(tr!("this item cannot be copied")))?;
     let is_dir = fs::symlink_metadata(from)?.is_dir();
     let mut n = 0;
     loop {
@@ -269,7 +282,7 @@ fn copy_into(from: &Path, dir: &Path, p: &Progress) -> io::Result<PathBuf> {
     }
 }
 
-/// "nota.txt", "nota (cópia).txt", "nota (cópia 2).txt", ...
+/// "nota.txt", "nota (cópia).txt", "nota (cópia 2).txt", ... no idioma da interface.
 fn copy_name(name: &OsStr, is_dir: bool, n: usize) -> OsString {
     if n == 0 {
         return name.to_owned();
@@ -277,7 +290,8 @@ fn copy_name(name: &OsStr, is_dir: bool, n: usize) -> OsString {
     let path = Path::new(name);
     let (stem, ext) = if is_dir { (name, None) } else { (path.file_stem().unwrap_or(name), path.extension()) };
     let mut s = stem.to_owned();
-    s.push(if n == 1 { " (cópia)".into() } else { format!(" (cópia {n})") });
+    s.push(" ");
+    s.push(if n == 1 { tr!("(copy)").into() } else { tr!("(copy {})", n) });
     if let Some(e) = ext {
         s.push(".");
         s.push(e);
@@ -296,7 +310,7 @@ fn copy_all(from: &Path, to: &Path, keep_owner: bool, p: &Progress) -> io::Resul
 fn clean(r: io::Result<()>, to: &Path, created: bool) -> io::Result<()> {
     r.map_err(|e| {
         if created && remove(to).is_err() {
-            return io::Error::other(format!("{}; restou um resultado parcial em {}", explain(&e), label(to)));
+            return io::Error::other(tr!("{}; a partial result was left in {}", explain(&e), label(to)));
         }
         e
     })
@@ -360,7 +374,7 @@ fn copy_tree(from: &Path, to: &Path, keep_owner: bool, p: &Progress, created: &m
         }
         finish(&dst)?;
     } else {
-        return Err(io::Error::other(format!("{}: arquivos especiais não podem ser copiados", label(from))));
+        return Err(io::Error::other(tr!("{}: special files cannot be copied", label(from))));
     }
     Ok(())
 }
@@ -374,7 +388,7 @@ fn remove(path: &Path) -> io::Result<()> {
 
 /// Envia à lixeira padrão (freedesktop), a mesma dos ambientes gráficos.
 fn trash(path: &Path, bin: &Path) -> io::Result<PathBuf> {
-    let name = path.file_name().ok_or_else(|| io::Error::other("este item não pode ser removido"))?;
+    let name = path.file_name().ok_or_else(|| io::Error::other(tr!("this item cannot be removed")))?;
     let (files, infos) = (bin.join("files"), bin.join("info"));
     for d in [&files, &infos] {
         DirBuilder::new().recursive(true).mode(0o700).create(d)?;
@@ -404,7 +418,9 @@ fn trash(path: &Path, bin: &Path) -> io::Result<PathBuf> {
     if let Err(e) = r {
         let _ = fs::remove_file(&info);
         if e.kind() == ErrorKind::CrossesDevices {
-            return Err(io::Error::other("está em outro disco e não vai para a lixeira; use D para apagar de vez"));
+            return Err(io::Error::other(tr!(
+                "it is on another disk and cannot go to the trash; use D to delete it permanently"
+            )));
         }
         return Err(e);
     }
@@ -438,24 +454,24 @@ pub fn expand(text: &str, base: &Path) -> PathBuf {
 
 /// Destino final de "mover": uma pasta existente ou um novo nome.
 pub fn move_target(from: &Path, text: &str, base: &Path) -> Result<PathBuf, String> {
-    let name = from.file_name().ok_or("Este item não pode ser movido")?;
+    let name = from.file_name().ok_or(tr!("This item cannot be moved"))?;
     if text.trim().is_empty() {
-        return Err("Digite o destino".into());
+        return Err(tr!("Type the destination").into());
     }
     let dest = expand(text, base);
     let dest = if dest.is_dir() { dest.join(name) } else { dest };
-    let missing = || "A pasta de destino não existe".to_string();
+    let missing = || tr!("The destination folder does not exist").to_string();
     if text.ends_with('/') && !expand(text, base).is_dir() {
         return Err(missing());
     }
-    let last = dest.file_name().ok_or("Destino inválido")?;
+    let last = dest.file_name().ok_or(tr!("Invalid destination"))?;
     let parent = dest.parent().and_then(|p| p.canonicalize().ok()).filter(|p| p.is_dir()).ok_or_else(missing)?;
     let to = parent.join(last);
     if exists(&to) {
         return Err(if to == from {
-            "O item já está nesse lugar"
+            tr!("The item is already there")
         } else {
-            "Já existe um item com esse nome no destino"
+            tr!("An item with that name already exists at the destination")
         }
         .into());
     }

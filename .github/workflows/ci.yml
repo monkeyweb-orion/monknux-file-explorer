@@ -21,7 +21,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
-      - run: shellcheck packaging/*.sh
+      - run: shellcheck -x packaging/*.sh
 
   msrv:
     runs-on: ubuntu-latest
@@ -47,8 +47,9 @@ jobs:
           toolchain: stable
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - run: packaging/build-deb.sh ${{ matrix.arch }}
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+      - run: REQUIRE_RPM=1 packaging/build-all.sh ${{ matrix.arch }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: deb-${{ matrix.arch }}
-          path: dist/*.deb
+          name: packages-${{ matrix.arch }}
+          path: dist/*

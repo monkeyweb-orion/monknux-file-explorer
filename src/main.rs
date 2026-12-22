@@ -1,8 +1,12 @@
+#[macro_use]
+mod i18n;
+
 mod app;
 mod archive;
 mod doc;
 mod files;
 mod ops;
+mod perms;
 mod prefs;
 mod preview;
 mod props;
@@ -27,7 +31,7 @@ use std::time::Duration;
 type Term = Terminal<CrosstermBackend<BufWriter<Stdout>>>;
 
 fn main() -> ExitCode {
-    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let mut args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if args.len() == 2 && args[0] == preview::CHILD_FLAG {
         return preview::pdf_child(Path::new(&args[1]));
     }
@@ -40,13 +44,13 @@ fn main() -> ExitCode {
     if args.len() == 3 && args[0] == preview::OFFICE_FLAG {
         return preview::office_child(&args[1].to_string_lossy(), Path::new(&args[2]));
     }
+    if let Err(e) = choose_language(&mut args) {
+        eprintln!("monknux: {e}");
+        return ExitCode::FAILURE;
+    }
     match args.first().and_then(|a| a.to_str()) {
         Some("-h" | "--help") => {
-            println!("monknux {}\nExplorador de arquivos com preview para o terminal.\n", env!("CARGO_PKG_VERSION"));
-            println!("Uso: monknux [PASTA ou ARQUIVO]\n\nTeclas:");
-            for (k, d) in ui::HELP {
-                println!("  {k:<13} {d}");
-            }
+            print_help();
             return ExitCode::SUCCESS;
         }
         Some("-V" | "--version") => {
@@ -63,7 +67,7 @@ fn main() -> ExitCode {
         }
     };
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        eprintln!("monknux: precisa ser executado em um terminal interativo");
+        eprintln!("monknux: {}", tr!("must run in an interactive terminal"));
         return ExitCode::FAILURE;
     }
     // Um panic no preview é tratado na própria thread; só o da interface
@@ -84,6 +88,51 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Tira `--lang X` (ou `--lang=X`) dos argumentos e fixa o idioma.
+fn choose_language(args: &mut Vec<OsString>) -> Result<(), String> {
+    let Some(i) = args.iter().position(|a| a == "--lang" || a.to_string_lossy().starts_with("--lang=")) else {
+        return Ok(());
+    };
+    let arg = args.remove(i).to_string_lossy().into_owned();
+    let value = match arg.strip_prefix("--lang=") {
+        Some(v) => v.to_string(),
+        None if i < args.len() => args.remove(i).to_string_lossy().into_owned(),
+        None => String::new(),
+    };
+    let Some(lang) = i18n::Lang::parse(&value) else {
+        let codes: Vec<&str> = i18n::LANGS.iter().map(|l| l.1).collect();
+        return Err(tr!("unknown language \"{}\"; use one of: {}", value, codes.join(", ")));
+    };
+    // SAFETY: ainda não há outras threads; os processos auxiliares herdam o idioma.
+    unsafe { std::env::set_var(i18n::ENV, lang.code()) };
+    Ok(())
+}
+
+fn print_help() {
+    use std::fmt::Write as _;
+    let codes: Vec<&str> = i18n::LANGS.iter().map(|l| l.1).collect();
+    let mut s = String::new();
+    let _ =
+        writeln!(s, "monknux {}\n{}\n", env!("CARGO_PKG_VERSION"), tr!("File explorer with preview for the terminal."));
+    let _ = writeln!(s, "{}\n", tr!("Usage: monknux [OPTIONS] [FOLDER or FILE]"));
+    let _ = writeln!(s, "{}", tr!("Options:"));
+    let _ = writeln!(s, "  --lang {:<12} {}", tr!("LANGUAGE"), tr!("interface language: {}", codes.join(", ")));
+    let _ = writeln!(s, "  {:<19} {}", "-h, --help", tr!("show this help"));
+    let _ = writeln!(s, "  {:<19} {}\n", "-V, --version", tr!("show the version"));
+    let _ = writeln!(
+        s,
+        "{}",
+        tr!("Without --lang, the language comes from MONKNUX_LANG, LANGUAGE, LC_ALL, LC_MESSAGES or LANG.")
+    );
+    let _ = writeln!(s, "\n{}", tr!("Keys:"));
+    for (k, d) in ui::HELP {
+        let d = i18n::tr(d);
+        let _ = if k.is_empty() { writeln!(s, "\n {d}") } else { writeln!(s, "  {:<14} {d}", i18n::tr(k)) };
+    }
+    // Saída cortada (`| head`) não é erro.
+    let _ = io::Write::write_all(&mut io::stdout().lock(), s.as_bytes());
 }
 
 /// Resolve o argumento em pasta inicial e, se for arquivo, item a abrir.
@@ -173,8 +222,8 @@ fn edit(path: &Path) -> Result<(), String> {
         match Command::new(program).args(parts).arg(path).status() {
             Ok(_) => return Ok(()),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-            Err(e) => return Err(format!("Falha ao abrir {program}: {e}")),
+            Err(e) => return Err(tr!("Could not open {}: {}", program, e)),
         }
     }
-    Err(format!("Editor não encontrado: {}", options.join(", ")))
+    Err(tr!("Editor not found: {}", options.join(", ")))
 }
