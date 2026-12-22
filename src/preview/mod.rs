@@ -105,7 +105,11 @@ impl Previewer {
                     let ok = catch_unwind(AssertUnwindSafe(|| generate(&req, &sink, &mut worker)));
                     if ok.is_err() {
                         worker = Worker::default();
-                        sink.send(Msg::Start(notice(&req.path, "erro", "Falha interna ao gerar o preview.")));
+                        sink.send(Msg::Start(notice(
+                            &req.path,
+                            tr!("error"),
+                            tr!("Internal failure while generating the preview."),
+                        )));
                     }
                     sink.send(Msg::Done);
                 }
@@ -147,15 +151,15 @@ fn notice(path: &Path, kind: &str, text: &str) -> Doc {
 fn generate(req: &Request, sink: &Sink, w: &mut Worker) {
     if let Err(e) = try_generate(req, sink, w) {
         let text = match e.kind() {
-            io::ErrorKind::PermissionDenied => "Sem permissão para ler.".to_string(),
+            io::ErrorKind::PermissionDenied => tr!("No permission to read.").to_string(),
             io::ErrorKind::NotFound => match fs::read_link(&req.path) {
-                Ok(t) => format!("Link quebrado: {}", t.display()),
-                Err(_) => "O arquivo não existe mais.".to_string(),
+                Ok(t) => tr!("Broken link: {}", t.display()),
+                Err(_) => tr!("The file no longer exists.").to_string(),
             },
-            io::ErrorKind::WouldBlock => "Sem dados disponíveis para leitura.".to_string(),
-            _ => format!("Não foi possível ler: {e}"),
+            io::ErrorKind::WouldBlock => tr!("No data available to read.").to_string(),
+            _ => tr!("Could not read: {}", e),
         };
-        sink.send(Msg::Start(notice(&req.path, "erro", &text)));
+        sink.send(Msg::Start(notice(&req.path, tr!("error"), &text)));
     }
 }
 
@@ -180,7 +184,7 @@ fn try_generate(req: &Request, sink: &Sink, w: &mut Worker) -> io::Result<()> {
     let path = &req.path;
     let meta = fs::metadata(path)?;
     if meta.is_dir() {
-        sink.send(Msg::Start(notice(path, "pasta", "Este item é uma pasta.")));
+        sink.send(Msg::Start(notice(path, tr!("folder"), tr!("This item is a folder."))));
         return Ok(());
     }
     if !meta.is_file() {
@@ -190,9 +194,9 @@ fn try_generate(req: &Request, sink: &Sink, w: &mut Worker) -> io::Result<()> {
         } else if ft.is_socket() {
             "socket"
         } else {
-            "dispositivo"
+            tr!("device")
         };
-        sink.send(Msg::Start(notice(path, kind, "Arquivo especial, sem preview.")));
+        sink.send(Msg::Start(notice(path, kind, tr!("Special file, no preview."))));
         return Ok(());
     }
     if !w.source.as_ref().is_some_and(|s| s.reusable(path)) {
@@ -208,14 +212,15 @@ fn try_generate(req: &Request, sink: &Sink, w: &mut Worker) -> io::Result<()> {
     }
     if head.is_empty() {
         sink.send(Msg::Start(if src.damaged {
-            notice(path, "compactado", "Arquivo compactado danificado.")
+            notice(path, tr!("compressed"), tr!("Damaged compressed file."))
         } else {
-            notice(path, "vazio", "Arquivo vazio.")
+            notice(path, tr!("empty"), tr!("Empty file."))
         }));
         return Ok(());
     }
     // `log.gz` é tratado como `log`.
-    let packed = src.codec.map(|_| path.extension().map_or("compactado".into(), |e| sanitize(&e.to_string_lossy())));
+    let packed =
+        src.codec.map(|_| path.extension().map_or(tr!("compressed").into(), |e| sanitize(&e.to_string_lossy())));
     let inner = match (&packed, archive::stem(path)) {
         (Some(_), Some(name)) => path.with_file_name(name),
         _ => path.clone(),
@@ -257,7 +262,7 @@ fn try_generate(req: &Request, sink: &Sink, w: &mut Worker) -> io::Result<()> {
     let is_json = matches!(ext.as_str(), "json" | "jsonl" | "ndjson" | "geojson" | "webmanifest") && !req.raw;
     let mut note = packed.map_or(String::new(), |p| format!(" · {p}"));
     if src.damaged {
-        note.push_str(" · danificado");
+        note.push_str(&format!(" · {}", tr!("damaged")));
     }
     let mut truncated = data.len() > READ_CAP;
     // Estes formatos só fazem sentido desde o começo, e em /proc o tamanho
@@ -301,18 +306,18 @@ fn try_generate(req: &Request, sink: &Sink, w: &mut Worker) -> io::Result<()> {
             text = pretty;
             truncated |= cut;
             data_cut |= cut;
-            note.push_str(" · formatado");
+            note.push_str(&format!(" · {}", tr!("formatted")));
         }
         let code = plain(&mut doc, &inner, text);
         blocks.extend(code);
     }
     if truncated {
-        note.push_str(" · truncado");
+        note.push_str(&format!(" · {}", tr!("truncated")));
         doc.lines.push(Line::styled(
             if data_cut {
-                format!("[preview limitado aos primeiros {}]", human_size(READ_CAP as u64))
+                format!("[{}]", tr!("preview limited to the first {}", human_size(READ_CAP as u64)))
             } else {
-                "[documento complexo demais: preview limitado]".into()
+                format!("[{}]", tr!("document too complex: preview limited"))
             },
             Style::new().fg(Color::Yellow),
         ));
@@ -470,7 +475,11 @@ fn listing(path: &Path, list: impl Fn(&Path, &mut dyn FnMut(archive::Item) -> bo
     let name = path.to_string_lossy().to_lowercase();
     let kind = [".tar.gz", ".tar.xz", ".tar.zst", ".tar.bz2"].iter().find(|e| name.ends_with(**e));
     let kind = kind.map_or_else(|| highlight::quick_name(path), |e| e[1..].to_string());
-    sink.send(Msg::Start(Doc { path: path.into(), kind: format!("{kind} · X extrai"), ..Default::default() }));
+    sink.send(Msg::Start(Doc {
+        path: path.into(),
+        kind: format!("{kind} · {}", tr!("X extracts")),
+        ..Default::default()
+    }));
     let (mut batch, mut count, mut total) = (vec![], 0, 0u64);
     let mut sent = std::time::Instant::now();
     let result = list(path, &mut |i| {
@@ -491,11 +500,11 @@ fn listing(path: &Path, list: impl Fn(&Path, &mut dyn FnMut(archive::Item) -> bo
     let yellow = Style::new().fg(Color::Yellow);
     batch.push(Line::default());
     batch.push(match result {
-        Err(e) => Line::styled(format!("[leitura interrompida: {}]", sanitize(&e.to_string())), yellow),
-        Ok(()) if count >= MAX => Line::styled(format!("[lista limitada a {MAX} itens]"), yellow),
+        Err(e) => Line::styled(format!("[{}]", tr!("reading interrupted: {}", sanitize(&e.to_string()))), yellow),
+        Ok(()) if count >= MAX => Line::styled(format!("[{}]", tr!("list limited to {} items", MAX)), yellow),
         Ok(()) => {
-            let items = if count == 1 { "item" } else { "itens" };
-            Line::styled(format!("{count} {items}, {} depois de extrair", human_size(total)), dim())
+            let items = trn!(count, "{} item", "{} items");
+            Line::styled(tr!("{}, {} after extracting", items, human_size(total)), dim())
         }
     });
     sink.send(Msg::Append(batch));
@@ -588,10 +597,10 @@ fn hex_dump(path: &Path, data: &[u8], size: Option<u64>) -> Doc {
     }
     match size {
         Some(n) if n <= data.len() as u64 => {}
-        Some(n) => lines.push(Line::styled(format!("... ({} no total)", human_size(n)), dim())),
+        Some(n) => lines.push(Line::styled(format!("... ({})", tr!("{} in total", human_size(n))), dim())),
         None => lines.push(Line::styled("...", dim())),
     }
-    Doc { path: path.into(), kind: "binário".into(), lines, ..Default::default() }
+    Doc { path: path.into(), kind: tr!("binary").into(), lines, ..Default::default() }
 }
 
 #[cfg(test)]

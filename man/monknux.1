@@ -1,8 +1,10 @@
-.TH MONKNUX 1 "2026-12-18" "monknux 0.1.0" "User Commands"
+.TH MONKNUX 1 "2026-12-22" "monknux 0.1.0" "User Commands"
 .SH NAME
 monknux \- terminal file explorer with document preview
 .SH SYNOPSIS
 .B monknux
+.RB [ \-\-lang
+.IR LANG ]
 .RI [ FOLDER | FILE ]
 .br
 .B monknux
@@ -10,12 +12,17 @@ monknux \- terminal file explorer with document preview
 .SH DESCRIPTION
 .B monknux
 browses folders, previews documents, searches by name or content, and manages
-files. It previews source code, Markdown, JSON, YAML, plain text, logs of any size,
+files and their permissions. It previews source code, Markdown, JSON, YAML, plain text, logs of any size,
 PDF and office documents, and lists, creates and extracts archives.
 .PP
 Without an argument it starts in the current folder. Given a file, it opens that
-file. The interface is in Brazilian Portuguese.
+file. The interface is available in English, Brazilian Portuguese, Spanish and French.
 .SH OPTIONS
+.TP
+.BI \-\-lang " LANG"
+Interface language:
+.BR en ", " pt-BR ", " es " or " fr .
+Overrides the environment.
 .TP
 .BR \-h ", " \-\-help
 Show usage and keys.
@@ -48,6 +55,10 @@ New document; new folder.
 .BR F2 ", " F6 ", " Del
 Rename; move; remove.
 .TP
+.B P
+Permissions of the selected item, optionally with everything inside a folder.
+Nothing changes until the apply button is pressed.
+.TP
 .BR C ", " X
 Compress; extract.
 .TP
@@ -60,9 +71,24 @@ Properties; edit; and, while reading, toggle rendered view and line wrapping.
 .BR g ", " G ", " F
 While reading: start; end; follow the end of a growing file.
 .TP
+.B r
+Reload the folder and the open document.
+.TP
 .BR ? ", " q
 Help; quit.
 .SH ENVIRONMENT
+.TP
+.B MONKNUX_LANG
+Interface language, as for
+.BR \-\-lang .
+.TP
+.BR LANGUAGE ", " LC_ALL ", " LC_MESSAGES ", " LANG
+Without
+.B MONKNUX_LANG
+or
+.BR \-\-lang ,
+the first supported language among these, in this order, is used. Unsupported
+languages fall back to English.
 .TP
 .BR VISUAL ", " EDITOR
 Editor for the
@@ -81,7 +107,7 @@ Remembered display choices. Honours
 Removed items. Honours
 .BR XDG_DATA_HOME .
 .SH EXIT STATUS
-0 on normal exit, 1 on error.
+0 on normal exit, 1 on error, including when not run in an interactive terminal.
 .SH BUGS
 Report at https://github.com/monkeyweb-orion/monknux-file-explorer/issues
 .SH SEE ALSO

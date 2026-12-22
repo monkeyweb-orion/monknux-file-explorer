@@ -2,13 +2,15 @@
 
 A fast file explorer with document preview for the Linux terminal, written in Rust.
 It ships as one static binary, `monknux`, and works on a bare TTY, in terminal
-emulators and over SSH.
+emulators and over SSH. The interface speaks English, Portuguese, Spanish and French.
 
-[Português](README.pt-BR.md) · [User guide](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Packaging](docs/PACKAGING.md) · [Contributing](CONTRIBUTING.md)
+[Português](README.pt-BR.md) · [Español](README.es.md) · [Français](README.fr.md) ·
+[User guide](docs/USAGE.md) · [Architecture](docs/ARCHITECTURE.md) · [Packaging](docs/PACKAGING.md) ·
+[Contributing](CONTRIBUTING.md)
 
 ```text
  / > home > ana > project > docs
-┌ Árvore ────────────────────┐┌ docs [ícones] 2 itens ─────────────┐
+┌ Tree ──────────────────────┐┌ docs [icons] 2 items ──────────────┐
 │▼ project/                  ││    ┌──┐            ┌─────┐         │
 ││ ► assets/                 ││    │  └──┐         │ PDF │         │
 ││ ▼ docs/                   ││    └─────┘         └─────┘         │
@@ -18,8 +20,7 @@ emulators and over SSH.
 └────────────────────────────┘└────────────────────────────────────┘
 ```
 
-> **Status: alpha (0.1.0).** The interface is currently available in Brazilian
-> Portuguese only. Translations are welcome: see [Contributing](CONTRIBUTING.md#translations).
+> **Status: alpha (0.1.0).** Feedback and bug reports are very welcome.
 
 ## Features
 
@@ -35,36 +36,43 @@ emulators and over SSH.
   compressed text.
 - **Manage** files: create, rename, move, copy, cut, paste and remove. Existing
   items are never overwritten, and removal goes to the trash by default.
+- **Set permissions** with ready-made choices or a simple grid, for one item or a whole
+  folder, with suggestions and warnings about risky settings.
 - **Inspect** properties: owner, permissions, dates, line and word counts, PDF
   metadata and folder totals.
+- **Speak your language:** English, Portuguese (Brazil), Spanish and French, chosen from
+  your locale.
 
 Moving the selection never opens a file. You open one with `Enter`, `→` or `Space`.
 
 ## Install
 
-### Monknux OS, Debian, Ubuntu and derivatives
+Download a package for your system from the
+[releases page](https://github.com/monkeyweb-orion/monknux-file-explorer/releases).
+Every release has builds for x86_64 (`amd64`) and 64-bit ARM (`arm64`/`aarch64`), and
+`SHA256SUMS` to check them.
 
-Build the package for your architecture (`amd64` or `arm64`) and install it:
+| System | File | Install |
+|--------|------|---------|
+| Debian, Ubuntu, Monknux OS and derivatives | `monknux-file-explorer_<version>_amd64.deb` | `sudo apt install ./monknux-file-explorer_*_amd64.deb` |
+| Fedora, RHEL, openSUSE and derivatives | `monknux-file-explorer-<version>-1.x86_64.rpm` | `sudo dnf install ./monknux-file-explorer-*.x86_64.rpm` |
+| Any Linux distribution | `monknux-<version>-linux-x86_64.tar.gz` | Unpack, then follow `INSTALL.txt` |
 
-```sh
-packaging/build-deb.sh amd64
-sudo apt install ./dist/monknux-file-explorer_*_amd64.deb
-```
-
-### Any other distribution
-
-You need Rust 1.89 or newer. No C compiler is required.
-
-```sh
-rustup target add x86_64-unknown-linux-musl
-cargo static
-install -Dm755 target/x86_64-unknown-linux-musl/release/monknux ~/.local/bin/monknux
-```
-
-For 64-bit ARM, add the `aarch64-unknown-linux-musl` target and run `cargo static-arm64`.
-
+The binaries are fully static: they need no libraries and run on any distribution.
 `pdftotext` (package `poppler-utils`) is optional. When present it is used for PDF
 text; otherwise a built-in extractor takes over.
+
+### From source
+
+You need Git and Rust 1.89 or newer. No C compiler is required.
+
+```sh
+git clone https://github.com/monkeyweb-orion/monknux-file-explorer
+cd monknux-file-explorer
+cargo install --path .
+```
+
+To build the static binary and packages yourself, see [Packaging](docs/PACKAGING.md).
 
 ## Quick start
 
@@ -72,6 +80,7 @@ text; otherwise a built-in extractor takes over.
 monknux              # current folder
 monknux /etc         # another folder
 monknux notes.md     # open a file directly
+monknux --lang fr    # choose the interface language
 ```
 
 | Key | Action |
@@ -82,6 +91,7 @@ monknux notes.md     # open a file directly
 | `f` / `F` | Search file names / inside files |
 | `n` / `N` | New document / new folder |
 | `F2`, `F6`, `Del` | Rename, move, remove |
+| `P` | Permissions |
 | `C` / `X` | Compress / extract |
 | `G`, then `F` | While reading: go to the end / follow new lines |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste |
@@ -89,6 +99,20 @@ monknux notes.md     # open a file directly
 | `?` / `q` | All keys / quit |
 
 The [user guide](docs/USAGE.md) covers every key and behaviour.
+
+## Language
+
+The interface follows your locale, like other command-line programs: `LANGUAGE`,
+`LC_ALL`, `LC_MESSAGES`, then `LANG`. Other languages fall back to English. To choose
+one for monknux only, use `--lang` or the `MONKNUX_LANG` variable:
+
+```sh
+monknux --lang pt-BR
+export MONKNUX_LANG=es   # en, pt-BR, es or fr
+```
+
+Translations live in [`po/`](po/) as standard gettext files. Corrections and new
+languages are welcome: see [Contributing](CONTRIBUTING.md#translations).
 
 ## Known limits
 
@@ -99,9 +123,11 @@ The [user guide](docs/USAGE.md) covers every key and behaviour.
   text can be read to the end at any size.
 - Archives protected by a password, 7z and rar cannot be opened.
 - Actions apply to one item at a time.
+- Permissions can be changed, but not the owner, group or ACLs.
 - Items on another filesystem cannot go to the trash, only be deleted permanently.
 
 ## License
 
 [MIT](LICENSE). The binary also contains third-party code and syntax definitions
 under their own licenses, listed in [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) when taking part in the project.

@@ -109,7 +109,7 @@ fn detect<'a>(set: &'a SyntaxSet, path: &Path, code: &str) -> Option<&'a SyntaxR
 pub fn quick_name(path: &Path) -> String {
     match path.extension().and_then(|e| e.to_str()) {
         Some(e) if e.len() <= 12 => crate::doc::sanitize(e).to_lowercase(),
-        _ => "texto".into(),
+        _ => tr!("text").into(),
     }
 }
 

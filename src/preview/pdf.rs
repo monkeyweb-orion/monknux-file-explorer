@@ -34,7 +34,7 @@ pub fn preview(path: &Path, sink: &Sink) {
     sink.send(Msg::Start(notice(
         path,
         "PDF",
-        "Nenhum texto extraído deste PDF.\nEle pode ser digitalizado (só imagens), protegido por senha ou estar corrompido.",
+        tr!("No text extracted from this PDF.\nIt may be scanned (images only), password protected or damaged."),
     )));
 }
 
@@ -87,7 +87,7 @@ fn run(cmd: Command, sink: &Sink) -> bool {
     let mut held = Vec::new();
     let mut emit = |bytes: &[u8], page: usize| {
         let text = String::from_utf8_lossy(bytes);
-        held.push(Line::styled(format!("--- página {page} ---"), dim()));
+        held.push(Line::styled(format!("--- {} ---", tr!("page {}", page)), dim()));
         held.extend(text.trim_matches('\n').lines().map(|l| Line::plain(sanitize(l.trim_end()))));
         held.push(Line::default());
         useful |= !text.trim().is_empty();
@@ -154,17 +154,17 @@ pub fn info_child(path: &Path) -> ExitCode {
         if pages == 0 {
             return None;
         }
-        let mut text = format!("Páginas\t{pages}\nVersão PDF\t{}\n", doc.version);
+        let mut text = format!("{}\t{pages}\n{}\t{}\n", tr!("Pages"), tr!("PDF version"), doc.version);
         let info = doc.trailer.get(b"Info").and_then(|o| doc.dereference(o)).and_then(|(_, o)| o.as_dict());
         if let Ok(info) = info {
             for (key, label) in [
-                ("Title", "Título"),
-                ("Author", "Autor"),
-                ("Subject", "Assunto"),
-                ("Keywords", "Palavras-chave"),
-                ("Creator", "Criado com"),
-                ("Producer", "Gerado por"),
-                ("CreationDate", "Data do PDF"),
+                ("Title", tr!("Title")),
+                ("Author", tr!("Author")),
+                ("Subject", tr!("Subject")),
+                ("Keywords", tr!("Keywords")),
+                ("Creator", tr!("Created with")),
+                ("Producer", tr!("Produced by")),
+                ("CreationDate", tr!("PDF date")),
             ] {
                 let value = info.get(key.as_bytes()).and_then(|o| doc.dereference(o)).and_then(|(_, o)| o.as_str());
                 let Ok(raw) = value else { continue };
@@ -189,7 +189,7 @@ fn pdf_date(s: &str) -> String {
         (Some(y), Some(m), Some(day)) => {
             let time = d.get(8..12).filter(|t| t.bytes().all(|b| b.is_ascii_digit()));
             let time = time.map_or(String::new(), |t| format!(" {}:{}", &t[..2], &t[2..]));
-            format!("{day}/{m}/{y}{time}")
+            format!("{}{time}", crate::i18n::date(y, m, day))
         }
         _ => s.to_string(),
     }

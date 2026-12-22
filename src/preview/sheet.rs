@@ -32,11 +32,14 @@ pub fn preview(path: &Path, sink: &Sink) {
     }
     let lines = grid(&String::from_utf8_lossy(&data));
     sink.send(Msg::Start(if lines.is_empty() {
-        let text =
-            if ok { "Planilha sem dados." } else { "Planilha danificada, protegida por senha ou grande demais." };
-        notice(path, "planilha", text)
+        let text = if ok {
+            tr!("Spreadsheet without data.")
+        } else {
+            tr!("Spreadsheet damaged, password protected or too large.")
+        };
+        notice(path, tr!("spreadsheet"), text)
     } else {
-        Doc { path: path.into(), kind: "planilha".into(), lines, nowrap: true, ..Default::default() }
+        Doc { path: path.into(), kind: tr!("spreadsheet").into(), lines, nowrap: true, ..Default::default() }
     }));
 }
 
@@ -54,8 +57,9 @@ fn grid(data: &str) -> Vec<Line> {
             out.push(Line::default());
         }
         let mut title = Line::styled(name, Style::new().fg(Color::Cyan).bold());
-        let plural = |n: usize, one: &str| if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") };
-        title.push(&format!("  {} x {}", plural(height, "linha"), plural(width, "coluna")), dim());
+        let row_count = trn!(height, "{} row", "{} rows");
+        let cols = trn!(width, "{} column", "{} columns");
+        title.push(&format!("  {row_count} x {cols}"), dim());
         out.push(title);
         out.push(Line::default());
 
@@ -98,7 +102,7 @@ fn grid(data: &str) -> Vec<Line> {
             }
         }
         if height > MAX_ROWS || width > MAX_COLS {
-            let t = format!("[preview limitado a {MAX_ROWS} linhas e {MAX_COLS} colunas]");
+            let t = format!("[{}]", tr!("preview limited to {} rows and {} columns", MAX_ROWS, MAX_COLS));
             out.push(Line::styled(t, Style::new().fg(Color::Yellow)));
         }
     }
@@ -156,7 +160,7 @@ fn cell(d: &Data) -> String {
         Data::String(s) => clean(s),
         Data::Int(n) => format!("\x1e{n}"),
         Data::Float(f) => format!("\x1e{}", float(*f)),
-        Data::Bool(b) => if *b { "VERDADEIRO" } else { "FALSO" }.into(),
+        Data::Bool(b) => if *b { tr!("TRUE") } else { tr!("FALSE") }.into(),
         Data::DateTime(t) if t.is_duration() => {
             let s = (t.as_f64() * 86400.0).round() as i64;
             format!("\x1e{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
@@ -166,8 +170,8 @@ fn cell(d: &Data) -> String {
             let time = format!("{h:02}:{mi:02}");
             match (t.as_f64() < 1.0, time.as_str()) {
                 (true, _) => time,
-                (_, "00:00") => format!("{d:02}/{mo:02}/{y}"),
-                _ => format!("{d:02}/{mo:02}/{y} {time}"),
+                (_, "00:00") => crate::i18n::date(y, format!("{mo:02}"), format!("{d:02}")),
+                _ => format!("{} {time}", crate::i18n::date(y, format!("{mo:02}"), format!("{d:02}"))),
             }
         }
         Data::DateTimeIso(s) => iso(s),
@@ -183,7 +187,7 @@ fn iso(s: &str) -> String {
         return clean(s);
     }
     let time = s.get(11..16).filter(|t| *t != "00:00").map_or(String::new(), |t| format!(" {t}"));
-    format!("{}/{}/{}{time}", &s[8..10], &s[5..7], &s[..4])
+    format!("{}{time}", crate::i18n::date(&s[..4], &s[5..7], &s[8..10]))
 }
 
 /// Sem o ruído do ponto flutuante: 0.1 + 0.2 aparece como 0.3.

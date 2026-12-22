@@ -1,37 +1,66 @@
 # Packaging
 
-The Debian package is `monknux-file-explorer`. It installs the command `monknux`.
+Every release provides, for x86_64 and ARM64 (`<arch>` is `amd64` or `arm64` for Debian,
+`x86_64` or `aarch64` elsewhere):
 
-## Build the package
+| Artifact | Name |
+|----------|------|
+| Debian package | `monknux-file-explorer_<version>_<arch>.deb` |
+| RPM package | `monknux-file-explorer-<version>-<release>.<arch>.rpm` |
+| Archive for any distribution | `monknux-<version>-linux-<arch>.tar.gz` |
+| Bare static binary | `monknux-<version>-linux-<arch>` |
+| Checksums | `SHA256SUMS` |
 
-Requirements: Rust 1.89 or newer, the musl target for the architecture, and `dpkg-deb`.
+The packages are named `monknux-file-explorer` and install the command `monknux`.
+
+## Build
+
+Requirements: Rust 1.89 or newer, the musl target for each architecture, `dpkg-deb` for
+the Debian package and `rpmbuild` for the RPM (package `rpm` on Debian and Ubuntu,
+`rpm-build` on Fedora).
 
 ```sh
 rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
-packaging/build-deb.sh amd64
-packaging/build-deb.sh arm64
+packaging/build-all.sh             # everything, both architectures, into dist/
+packaging/build-all.sh amd64       # one architecture
 ```
 
+Each format also has its own script, taking `amd64` or `arm64`:
+
+| Script | Result |
+|--------|--------|
+| `packaging/build-deb.sh` | Debian package |
+| `packaging/build-rpm.sh` | RPM package |
+| `packaging/build-tarball.sh` | `.tar.gz` with the binary, manual page, licenses and `INSTALL.txt` |
+| `packaging/build-all.sh` | All of the above plus the bare binaries and `SHA256SUMS`. Empties `dist/` first |
+
 Either architecture builds on an x86_64 or ARM64 host, because the bundled `rust-lld` does
-the linking. Results go to `dist/`.
+the linking. `build-all.sh` skips the RPMs with a warning when `rpmbuild` is missing.
 
 | Variable | Effect |
 |----------|--------|
-| `OUT_DEB` | Write the package to this exact path |
+| `OUT_DEB`, `OUT_RPM`, `OUT_TAR` | Write the package to this exact path |
+| `PREBUILT_BIN` | Package this binary instead of building one |
 | `CARGO_OFFLINE=1` | Do not use the network; crates must already be downloaded |
+| `REQUIRE_RPM=1` | Make `build-all.sh` fail instead of skipping the RPMs |
 | `SOURCE_DATE_EPOCH` | Timestamp for packaged files. Defaults to the last commit |
 
 The version is the one in `Cargo.toml`. If the current commit is not tagged
-`v<version>`, `+git<date>.<commit>` is appended, so later builds sort as upgrades.
+`v<version>`, a snapshot suffix is added so later builds sort as upgrades:
+`0.1.0+git20261222.abcdef12` for the Debian package and the archive, and release
+`1.git20261222.abcdef12` for the RPM. Packages are reproducible: file times come from
+`SOURCE_DATE_EPOCH` and owners are root.
 
 | Installed path | Content |
 |----------------|---------|
 | `/usr/bin/monknux` | Static binary |
 | `/usr/share/man/man1/monknux.1.gz` | Manual page |
-| `/usr/share/doc/monknux-file-explorer/` | License, third-party licenses, changelog |
+| `/usr/share/doc/monknux-file-explorer/` | Changelog; on Debian also license and third-party licenses |
+| `/usr/share/licenses/monknux-file-explorer/` | RPM only: license and third-party licenses |
 
-The package has no dependencies, configuration files, services or maintainer scripts.
-It suggests `poppler-utils`, which supplies `pdftotext`.
+The packages have no dependencies, configuration files, services or maintainer scripts.
+They suggest `poppler-utils`, which supplies `pdftotext`. Translations are compiled into
+the binary, so there are no locale files to install.
 
 ## Integrate with Monknux OS
 
@@ -80,9 +109,11 @@ To update the shipped version later, change `FILE_EXPLORER_REF` and delete
 ## Release checklist
 
 1. Update `version` in `Cargo.toml`, the version and date in `man/monknux.1`, the
-   status line in both READMEs, and `CHANGELOG.md`.
+   status line in the four READMEs, and `CHANGELOG.md`: rename `[Unreleased]` to
+   `[<version>] - <date>`.
 2. If dependencies changed, run `packaging/third-party-licenses.sh`.
 3. Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#checks).
-4. Commit, tag `v<version>` and push the tag. The release workflow builds both
-   packages and opens a **draft** GitHub release for review.
+4. Commit, tag `v<version>` and push the tag. The release workflow runs the tests,
+   builds every artifact for both architectures and opens a **draft** GitHub release
+   whose notes are that version's section of `CHANGELOG.md`. Review and publish it.
 5. Update `FILE_EXPLORER_REF` in `monknux-distro`.

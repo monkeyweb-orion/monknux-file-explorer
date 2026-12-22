@@ -5,6 +5,7 @@ mod actions;
 use crate::doc::{Doc, Line, Row, find_ci, fold, wrap};
 use crate::files::{self, Entry, Sort, Stamp, stamp};
 use crate::ops::Job;
+use crate::perms::Perms;
 use crate::prefs::Prefs;
 use crate::preview::{At, Msg, Previewer, WINDOW};
 use crate::props::Props;
@@ -38,6 +39,7 @@ pub enum Mode {
     Props,
     Prompt,
     Confirm,
+    Perms,
 }
 
 /// Onde posicionar o próximo documento que chegar.
@@ -74,6 +76,7 @@ pub struct App {
     pub props: Option<Props>,
     pub prompt: Option<Prompt>,
     pub confirm: Option<PathBuf>,
+    pub perms: Option<Perms>,
     pub clipboard: Option<Clip>,
     pub job: Option<Job>,
     /// Resultados de busca, mostrados no painel principal.
@@ -151,6 +154,7 @@ impl App {
             props: None,
             prompt: None,
             confirm: None,
+            perms: None,
             clipboard: None,
             job: None,
             finder: None,
@@ -231,9 +235,9 @@ impl App {
                 self.with_tree(|t, list| t.reveal(&dir, list));
             }
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                self.message = Some("Sem permissão para abrir esta pasta".into());
+                self.message = Some(tr!("No permission to open this folder").into());
             }
-            Err(e) => self.message = Some(format!("Não foi possível abrir a pasta: {e}")),
+            Err(e) => self.message = Some(tr!("Could not open the folder: {}", e)),
         }
     }
 
@@ -577,7 +581,7 @@ impl App {
                 Msg::NotFound => {
                     self.awaiting = false;
                     self.hit = None;
-                    self.message = Some(format!("\"{}\" não encontrado", self.search));
+                    self.message = Some(tr!("\"{}\" not found", self.search));
                 }
                 Msg::Append(lines) => self.doc.lines.extend(lines),
                 Msg::Style(at, spans) => {
@@ -692,7 +696,7 @@ impl App {
             self.show(line, at);
         } else if self.doc.done {
             self.goto = None;
-            self.message = Some(format!("A linha {} está além do limite do preview (e abre no editor)", line + 1));
+            self.message = Some(tr!("Line {} is beyond the preview limit (open it in the editor)", line + 1));
         }
     }
 
@@ -796,13 +800,13 @@ impl App {
             let from = if forward { w.end.saturating_sub(extra) } else { w.start + extra };
             let at = At::Find { needle: self.search.clone(), from, forward };
             self.load_at(self.requested.clone(), true, at, Place::Keep);
-            self.message = Some("Buscando no arquivo inteiro...".into());
+            self.message = Some(tr!("Searching the whole file...").into());
             return;
         }
         self.hit = found;
         match found {
             Some((l, b)) => self.show(l, b),
-            None => self.message = Some(format!("\"{}\" não encontrado", self.search)),
+            None => self.message = Some(tr!("\"{}\" not found", self.search)),
         }
     }
 
@@ -823,6 +827,8 @@ impl App {
             Mode::Jump => self.key_jump(k, ctrl),
             Mode::Prompt => self.key_prompt(k, ctrl),
             Mode::Confirm => self.key_confirm(k),
+            Mode::Perms if !ctrl => self.key_perms(k),
+            Mode::Perms => {}
             Mode::Props => {
                 self.mode = Mode::Normal;
                 self.props = None;
@@ -872,7 +878,7 @@ impl App {
             KeyCode::Char('s') => {
                 self.sort = self.sort.next();
                 self.reload(None);
-                self.message = Some(format!("Ordenado por {}", self.sort.label()));
+                self.message = Some(tr!("Sorted by {}", self.sort.label()));
             }
             KeyCode::Char('t') => {
                 self.prefs.tree = !self.prefs.tree;
@@ -1077,7 +1083,7 @@ impl App {
             }
             KeyCode::Char('b') => self.scroll_by(-page),
             KeyCode::Char('w') if self.doc.nowrap && self.has_open() => {
-                self.message = Some("Planilhas rolam para os lados com as setas".into());
+                self.message = Some(tr!("Spreadsheets scroll sideways with the arrows").into());
             }
             KeyCode::Char('w') => {
                 self.wrap = !self.wrap;
@@ -1085,7 +1091,7 @@ impl App {
             }
             KeyCode::Char('e') => match self.target() {
                 Some(p) if !p.is_dir() => self.edit = Some(p),
-                _ => self.message = Some("Selecione um arquivo para editar".into()),
+                _ => self.message = Some(tr!("Select a file to edit").into()),
             },
             KeyCode::Char('r') => self.after_external_change(),
             _ => return false,
@@ -1156,7 +1162,7 @@ impl App {
                 self.follow = !self.follow;
                 if self.follow {
                     self.go_end();
-                    self.message = Some("Acompanhando o fim do arquivo (F ou seta para cima para)".into());
+                    self.message = Some(tr!("Following the end of the file (F or up arrow stops)").into());
                 }
             }
             KeyCode::Char('X') => self.ask_extract(self.requested.clone()),
@@ -1463,6 +1469,39 @@ pub mod tests {
         finish(&mut app);
         assert!(d.join("a (cópia).txt").exists() && !d.join("sub/a (cópia).txt").exists());
         assert_eq!(fs::read_to_string(d.join("a.txt")).unwrap(), "um\ndois alvo\ntres\nALVO fim alvo\n");
+    }
+
+    #[test]
+    fn change_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        for tree in [false, true] {
+            let d = fixture(&format!("perms{tree}"));
+            let set = |p: &str, m| fs::set_permissions(d.join(p), fs::Permissions::from_mode(m)).unwrap();
+            let mode = |p: &str| fs::metadata(d.join(p)).unwrap().permissions().mode() & 0o777;
+            for (p, m) in [("sub", 0o755), ("a.txt", 0o644), ("sub/dentro", 0o755)] {
+                set(p, m);
+            }
+            fs::write(d.join("sub/f"), "").unwrap();
+            set("sub/f", 0o644);
+            let mut app = App::new(d.clone(), None, 80, Prefs { tree, ..Default::default() });
+            press(&mut app, if tree { "jjP" } else { "jP" });
+            assert_eq!(app.mode, Mode::Perms);
+            press(&mut app, "1\x1b");
+            assert!(app.job.is_none() && app.mode == Mode::Normal && mode("a.txt") == 0o644, "Esc não altera");
+            press(&mut app, "P1\n");
+            assert!(app.job.is_none() && app.mode == Mode::Perms, "Enter na grade só leva ao botão");
+            press(&mut app, "h\n"); // botão Cancelar
+            assert!(app.job.is_none() && app.mode == Mode::Normal && mode("a.txt") == 0o644);
+            press(&mut app, "P1jl \t\t\n"); // só o dono, mais "grupo altera"; botão Aplicar
+            finish(&mut app);
+            assert_eq!(mode("a.txt"), 0o620);
+            assert_eq!(app.cursor().unwrap().0, d.join("a.txt"), "a seleção não muda");
+            press(&mut app, "kP1c\n\n");
+            finish(&mut app);
+            assert_eq!((mode("sub"), mode("sub/dentro"), mode("sub/f")), (0o700, 0o700, 0o600));
+            press(&mut app, "P\n\n");
+            assert!(app.job.is_none(), "sem mudança não há operação");
+        }
     }
 
     #[test]

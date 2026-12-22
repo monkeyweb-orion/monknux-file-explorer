@@ -1,8 +1,10 @@
-//! Ações sobre arquivos: criar, renomear, mover, remover, copiar e colar.
+//! Ações sobre arquivos: criar, renomear, mover, remover, copiar, colar e permissões.
 
 use super::{App, Focus, Mode};
 use crate::archive;
+use crate::files::rwx;
 use crate::ops::{self, Job, Op, explain, label};
+use crate::perms::{BUTTONS, PRESETS, Perms};
 use crate::search::Finder;
 use crate::tree::relocate;
 use crossterm::event::{KeyCode, KeyEvent};
@@ -124,12 +126,12 @@ impl App {
         match (k.code, target) {
             (KeyCode::Char('n'), _) => {
                 let d = self.destination();
-                let l = format!("Novo documento em {}/", label(&d).trim_end_matches('/'));
+                let l = tr!("New document in {}/", label(&d).trim_end_matches('/'));
                 self.prompt(Ask::NewFile(d), l, Input::default());
             }
             (KeyCode::Char('N') | KeyCode::F(7), _) => {
                 let d = self.destination();
-                let l = format!("Nova pasta em {}/", label(&d).trim_end_matches('/'));
+                let l = tr!("New folder in {}/", label(&d).trim_end_matches('/'));
                 self.prompt(Ask::NewDir(d), l, Input::default());
             }
             (KeyCode::F(2) | KeyCode::Char('R'), Some(p)) => {
@@ -137,14 +139,14 @@ impl App {
                 // Cursor antes da extensão, que raramente muda.
                 let at = if p.is_dir() { None } else { name.rfind('.').filter(|&i| i > 0) };
                 let at = at.unwrap_or(name.len());
-                self.prompt(Ask::Rename(p), "Renomear".into(), Input::new(name, at));
+                self.prompt(Ask::Rename(p), tr!("Rename").into(), Input::new(name, at));
             }
             (KeyCode::F(6) | KeyCode::Char('m'), Some(p)) => {
                 let mut d = p.parent().unwrap_or(&p).to_string_lossy().into_owned();
                 if !d.ends_with('/') {
                     d.push('/');
                 }
-                let l = format!("Mover {} para", label(&p));
+                let l = tr!("Move {} to", label(&p));
                 self.prompt(Ask::Move(p), l, Input::at_end(d));
             }
             (KeyCode::Delete, Some(p)) => {
@@ -154,10 +156,17 @@ impl App {
             (KeyCode::Char('C'), Some(p)) => {
                 let Some(name) = p.file_name().map(|n| n.to_string_lossy().into_owned()) else { return true };
                 let at = name.len();
-                let l = format!("Compactar {} em", label(&p));
+                let l = tr!("Compress {} to", label(&p));
                 self.prompt(Ask::Compress(p), l, Input::new(format!("{name}.zip"), at));
             }
             (KeyCode::Char('X'), Some(p)) => self.ask_extract(p),
+            (KeyCode::Char('P'), Some(p)) => match Perms::open(&p) {
+                Ok(p) => {
+                    self.perms = Some(p);
+                    self.mode = Mode::Perms;
+                }
+                Err(e) => self.message = Some(e),
+            },
             (KeyCode::Char('c'), _) => self.clip(false),
             (KeyCode::Char('x'), _) => self.clip(true),
             (KeyCode::Char('p'), _) => self.paste(),
@@ -170,18 +179,22 @@ impl App {
     }
 
     pub(super) fn ask_find(&mut self, root: PathBuf, content: bool) {
-        let what = if content { "Buscar no conteúdo de" } else { "Buscar arquivos em" };
-        let l = format!("{what} {}/", label(&root).trim_end_matches('/'));
+        let root_label = label(&root).trim_end_matches('/').to_string();
+        let l = if content {
+            tr!("Search the contents of {}/", root_label)
+        } else {
+            tr!("Search files in {}/", root_label)
+        };
         self.prompt(Ask::Find(root, content), l, Input::default());
     }
 
     pub(super) fn ask_extract(&mut self, p: PathBuf) {
         if !archive::recognized(&p) {
-            self.message = Some("Selecione um arquivo zip, tar, gz, xz, bz2 ou zst para extrair".into());
+            self.message = Some(tr!("Select a zip, tar, gz, xz, bz2 or zst file to extract").into());
             return;
         }
         let to = archive::suggest(&p).to_string_lossy().into_owned();
-        let l = format!("Extrair {} para", label(&p));
+        let l = tr!("Extract {} to", label(&p));
         self.prompt(Ask::Extract(p), l, Input::at_end(to));
     }
 
@@ -190,7 +203,7 @@ impl App {
         if !d.ends_with('/') {
             d.push('/');
         }
-        self.prompt(Ask::GoTo, "Ir para".into(), Input::at_end(d));
+        self.prompt(Ask::GoTo, tr!("Go to").into(), Input::at_end(d));
     }
 
     pub(super) fn key_prompt(&mut self, k: KeyEvent, ctrl: bool) {
@@ -225,19 +238,19 @@ impl App {
 
     fn submit(&mut self, p: &Prompt) -> Result<(), String> {
         let text = p.input.text.as_str();
-        let fail = |e: std::io::Error| format!("Não foi possível: {}", explain(&e));
+        let fail = |e: std::io::Error| tr!("Could not do it: {}", explain(&e));
         match &p.ask {
             Ask::NewDir(d) => {
                 let path = d.join(ops::valid_name(text)?);
                 fs::create_dir(&path).map_err(fail)?;
                 self.reveal(&path);
-                self.message = Some(format!("Pasta criada: {text}"));
+                self.message = Some(tr!("Folder created: {}", text));
             }
             Ask::NewFile(d) => {
                 let path = d.join(ops::valid_name(text)?);
                 ops::create_file(&path).map_err(fail)?;
                 self.reveal(&path);
-                self.message = Some(format!("Documento criado: {text}  (e edita)"));
+                self.message = Some(tr!("Document created: {}  (e edits)", text));
             }
             Ask::Rename(from) => {
                 let name = ops::valid_name(text)?;
@@ -251,7 +264,7 @@ impl App {
                 if !in_results {
                     self.reveal(&to);
                 }
-                self.message = Some(format!("Renomeado para {name}"));
+                self.message = Some(tr!("Renamed to {}", name));
             }
             Ask::Move(from) => {
                 let to = ops::move_target(from, text, &self.dir)?;
@@ -261,7 +274,7 @@ impl App {
                 let to = from.with_file_name(ops::valid_name(text)?);
                 archive::check_target(from, &to)?;
                 if fs::symlink_metadata(&to).is_ok() {
-                    return Err(format!("Já existe um item chamado {text}"));
+                    return Err(tr!("An item named {} already exists", text));
                 }
                 self.start(Op::Compress { from: from.clone(), to });
             }
@@ -271,7 +284,7 @@ impl App {
             }
             Ask::Find(root, content) => {
                 if text.trim().is_empty() {
-                    return Err("Digite o que buscar".into());
+                    return Err(tr!("Type what to search for").into());
                 }
                 if self.has_open() {
                     self.close_preview();
@@ -295,33 +308,81 @@ impl App {
         self.mode = Mode::Normal;
         let Some(path) = self.confirm.take() else { return };
         match k.code {
-            KeyCode::Char('s' | 'S') | KeyCode::Enter => self.start(Op::Trash(path)),
+            KeyCode::Char('s' | 'S' | 'y' | 'Y' | 'o' | 'O') | KeyCode::Enter => self.start(Op::Trash(path)),
             KeyCode::Char('D') => self.start(Op::Delete(path)),
+            _ => {}
+        }
+    }
+
+    pub(super) fn key_perms(&mut self, k: KeyEvent) {
+        let Some(p) = &mut self.perms else { return };
+        match k.code {
+            KeyCode::Up | KeyCode::Char('k') => p.go(p.row.saturating_sub(1), p.col),
+            KeyCode::Down | KeyCode::Char('j') => p.go(p.row + 1, p.col),
+            KeyCode::Left | KeyCode::Char('h') => p.go(p.row, p.col.saturating_sub(1)),
+            KeyCode::Right | KeyCode::Char('l') => p.go(p.row, p.col + 1),
+            // Percorre grade, cancelar e aplicar.
+            KeyCode::Tab if p.row < BUTTONS => p.go(BUTTONS, 0),
+            KeyCode::Tab if p.col == 0 => p.go(BUTTONS, 1),
+            KeyCode::Tab => p.go(0, 0),
+            KeyCode::Char(' ') if p.row < BUTTONS => p.toggle(),
+            // Fora dos botões, Enter só leva até "Aplicar".
+            KeyCode::Enter if p.row < BUTTONS => p.go(BUTTONS, 1),
+            KeyCode::Enter | KeyCode::Char(' ') if p.col == 0 => {
+                self.perms = None;
+                self.mode = Mode::Normal;
+            }
+            KeyCode::Char(c @ '1'..='9') if c as usize - '1' as usize >= PRESETS.len() => {}
+            KeyCode::Char(c @ '1'..='9') => p.mode = p.preset(c as usize - '1' as usize),
+            KeyCode::Char('x') if !p.is_dir => p.toggle_exec(),
+            KeyCode::Char('c') if p.is_dir => self.message = p.toggle_contents().err(),
+            KeyCode::Char('s') => {
+                if let Some((_, mode)) = p.suggestion() {
+                    p.mode = mode;
+                }
+            }
+            KeyCode::Esc | KeyCode::Char('q') => {
+                self.perms = None;
+                self.mode = Mode::Normal;
+            }
+            KeyCode::Enter | KeyCode::Char(' ') => {
+                self.mode = Mode::Normal;
+                let Some(p) = self.perms.take() else { return };
+                if p.pending() {
+                    self.start(Op::Chmod { path: p.path, mode: p.mode, contents: p.contents });
+                } else {
+                    self.message = Some(tr!("The permissions were already these").into());
+                }
+            }
             _ => {}
         }
     }
 
     fn clip(&mut self, cut: bool) {
         let Some(path) = self.target() else { return };
-        let verb = if cut { "Recortado" } else { "Copiado" };
-        self.message = Some(format!("{verb}: {}  (Ctrl+V ou p cola na pasta de destino)", label(&path)));
+        let what = label(&path);
+        self.message = Some(if cut {
+            tr!("Cut: {}  (Ctrl+V or p pastes in the destination folder)", what)
+        } else {
+            tr!("Copied: {}  (Ctrl+V or p pastes in the destination folder)", what)
+        });
         self.clipboard = Some(Clip { path, cut });
     }
 
     fn paste(&mut self) {
         let dir = self.destination();
         let Some(c) = &self.clipboard else {
-            self.message = Some("Nada para colar: copie ou recorte um item antes".into());
+            self.message = Some(tr!("Nothing to paste: copy or cut an item first").into());
             return;
         };
         let from = c.path.clone();
         if fs::symlink_metadata(&from).is_err() {
-            self.message = Some(format!("{} não existe mais", label(&from)));
+            self.message = Some(tr!("{} no longer exists", label(&from)));
             self.clipboard = None;
         } else if !c.cut {
             self.start(Op::Copy { from, dir });
         } else if from.parent() == Some(&dir) {
-            self.message = Some("O item já está nesta pasta".into());
+            self.message = Some(tr!("The item is already in this folder").into());
         } else if let Some(name) = from.file_name() {
             let to = dir.join(name);
             self.start(Op::Move { from, to });
@@ -330,7 +391,7 @@ impl App {
 
     fn start(&mut self, op: Op) {
         if self.job.is_some() {
-            self.message = Some("Aguarde terminar a operação em andamento (Esc cancela)".into());
+            self.message = Some(tr!("Wait for the current operation to finish (Esc cancels)").into());
             return;
         }
         match Job::start(op) {
@@ -363,7 +424,7 @@ impl App {
                         } else {
                             self.reload(None);
                         }
-                        format!("Copiado: {}", label(&dest))
+                        tr!("Copied: {}", label(&dest))
                     }
                     Op::Compress { .. } | Op::Extract { .. } => {
                         if idle {
@@ -371,13 +432,31 @@ impl App {
                         } else {
                             self.reload(None);
                         }
-                        let what = if matches!(op, Op::Compress { .. }) { "Compactado em" } else { "Extraído em" };
                         let note = if refused > 0 {
-                            format!(" ({refused} itens ignorados por segurança)")
+                            format!(" ({})", trn!(refused, "{} item skipped for safety", "{} items skipped for safety"))
                         } else {
                             String::new()
                         };
-                        format!("{what} {}{note}", label(&dest))
+                        let dest = label(&dest);
+                        let done = if matches!(op, Op::Compress { .. }) {
+                            tr!("Compressed to {}", dest)
+                        } else {
+                            tr!("Extracted to {}", dest)
+                        };
+                        format!("{done}{note}")
+                    }
+                    Op::Chmod { mode, contents, .. } => {
+                        self.after_external_change();
+                        let note = match refused {
+                            0 => String::new(),
+                            n => format!(" ({})", tr!("unchanged, from another owner, disk or type: {}", n)),
+                        };
+                        let done = if *contents {
+                            tr!("Permissions of {} and contents: {}", name, rwx(*mode))
+                        } else {
+                            tr!("Permissions of {}: {}", name, rwx(*mode))
+                        };
+                        format!("{done}{note}")
                     }
                     Op::Move { from, to } => {
                         let pasted = self.clipboard.as_ref().is_some_and(|c| c.cut && c.path == *from);
@@ -389,7 +468,7 @@ impl App {
                             self.reveal(to);
                         }
                         let place = to.parent().map_or(String::new(), |p| p.to_string_lossy().into_owned());
-                        format!("Movido: {name} para {place}")
+                        tr!("Moved: {} to {}", name, place)
                     }
                     Op::Trash(p) | Op::Delete(p) => {
                         if self.requested.starts_with(p) && self.has_open() {
@@ -399,8 +478,11 @@ impl App {
                             f.forget(p);
                         }
                         self.reload(None);
-                        let how = if matches!(op, Op::Trash(_)) { "Enviado para a lixeira" } else { "Apagado" };
-                        format!("{how}: {name}")
+                        if matches!(op, Op::Trash(_)) {
+                            tr!("Moved to the trash: {}", name)
+                        } else {
+                            tr!("Deleted: {}", name)
+                        }
                     }
                 });
             }
@@ -443,7 +525,7 @@ impl App {
 
     pub(super) fn try_quit(&mut self) {
         if self.job.is_some() {
-            self.message = Some("Há uma operação em andamento: aguarde ou cancele com Esc".into());
+            self.message = Some(tr!("An operation is in progress: wait or cancel with Esc").into());
         } else {
             self.quit = true;
         }

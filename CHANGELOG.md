@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-22
 
 First public version, planned as 0.1.0.
 
@@ -19,5 +19,8 @@ First public version, planned as 0.1.0.
 - Files open only on an explicit action.
 - Properties window.
 - Create, rename, move, copy, cut, paste and remove, with trash support.
+- Permissions window with presets, suggestions and warnings, for one item or a whole folder.
 - Recursive search by name and by content, including documents and compressed text.
-- Static binaries and Debian packages for x86_64 and ARM64.
+- Interface in English, Brazilian Portuguese, Spanish and French, chosen from the locale,
+  `MONKNUX_LANG` or `--lang`. Dates and thousands separators follow the language.
+- Static binaries, Debian and RPM packages, and tar.gz archives for x86_64 and ARM64.

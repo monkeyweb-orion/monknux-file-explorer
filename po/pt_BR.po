@@ -1,0 +1,1325 @@
+# Portuguese (Brazil) translation of monknux.
+# This file is distributed under the same license as monknux (MIT).
+msgid ""
+msgstr ""
+"Project-Id-Version: monknux\n"
+"PO-Revision-Date: 2026-12-22 00:00+0000\n"
+"Last-Translator: monknux contributors\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: src/app/actions.rs
+msgid "New document in {}/"
+msgstr "Novo documento em {}/"
+
+#: src/app/actions.rs
+msgid "New folder in {}/"
+msgstr "Nova pasta em {}/"
+
+#: src/app/actions.rs
+msgid "Rename"
+msgstr "Renomear"
+
+#: src/app/actions.rs
+msgid "Move {} to"
+msgstr "Mover {} para"
+
+#: src/app/actions.rs
+msgid "Compress {} to"
+msgstr "Compactar {} em"
+
+#: src/app/actions.rs
+msgid "Search the contents of {}/"
+msgstr "Buscar no conteúdo de {}/"
+
+#: src/app/actions.rs
+msgid "Search files in {}/"
+msgstr "Buscar arquivos em {}/"
+
+#: src/app/actions.rs
+msgid "Select a zip, tar, gz, xz, bz2 or zst file to extract"
+msgstr "Selecione um arquivo zip, tar, gz, xz, bz2 ou zst para extrair"
+
+#: src/app/actions.rs
+msgid "Extract {} to"
+msgstr "Extrair {} para"
+
+#: src/app/actions.rs
+msgid "Go to"
+msgstr "Ir para"
+
+#: src/app/actions.rs
+msgid "Could not do it: {}"
+msgstr "Não foi possível: {}"
+
+#: src/app/actions.rs
+msgid "Folder created: {}"
+msgstr "Pasta criada: {}"
+
+#: src/app/actions.rs
+msgid "Document created: {}  (e edits)"
+msgstr "Documento criado: {}  (e edita)"
+
+#: src/app/actions.rs
+msgid "Renamed to {}"
+msgstr "Renomeado para {}"
+
+#: src/app/actions.rs
+msgid "An item named {} already exists"
+msgstr "Já existe um item chamado {}"
+
+#: src/app/actions.rs
+msgid "Type what to search for"
+msgstr "Digite o que buscar"
+
+#: src/app/actions.rs
+msgid "The permissions were already these"
+msgstr "As permissões já eram essas"
+
+#: src/app/actions.rs
+msgid "Cut: {}  (Ctrl+V or p pastes in the destination folder)"
+msgstr "Recortado: {}  (Ctrl+V ou p cola na pasta de destino)"
+
+#: src/app/actions.rs
+msgid "Copied: {}  (Ctrl+V or p pastes in the destination folder)"
+msgstr "Copiado: {}  (Ctrl+V ou p cola na pasta de destino)"
+
+#: src/app/actions.rs
+msgid "Nothing to paste: copy or cut an item first"
+msgstr "Nada para colar: copie ou recorte um item antes"
+
+#: src/app/actions.rs
+msgid "{} no longer exists"
+msgstr "{} não existe mais"
+
+#: src/app/actions.rs
+msgid "The item is already in this folder"
+msgstr "O item já está nesta pasta"
+
+#: src/app/actions.rs
+msgid "Wait for the current operation to finish (Esc cancels)"
+msgstr "Aguarde terminar a operação em andamento (Esc cancela)"
+
+#: src/app/actions.rs
+msgid "Copied: {}"
+msgstr "Copiado: {}"
+
+#: src/app/actions.rs
+msgid "Compressed to {}"
+msgstr "Compactado em {}"
+
+#: src/app/actions.rs
+msgid "Extracted to {}"
+msgstr "Extraído em {}"
+
+#: src/app/actions.rs
+msgid "unchanged, from another owner, disk or type: {}"
+msgstr "sem alterar, de outro dono, disco ou tipo: {}"
+
+#: src/app/actions.rs
+msgid "Permissions of {} and contents: {}"
+msgstr "Permissões de {} e conteúdo: {}"
+
+#: src/app/actions.rs
+msgid "Permissions of {}: {}"
+msgstr "Permissões de {}: {}"
+
+#: src/app/actions.rs
+msgid "Moved: {} to {}"
+msgstr "Movido: {} para {}"
+
+#: src/app/actions.rs
+msgid "Moved to the trash: {}"
+msgstr "Enviado para a lixeira: {}"
+
+#: src/app/actions.rs
+msgid "Deleted: {}"
+msgstr "Apagado: {}"
+
+#: src/app/actions.rs
+msgid "An operation is in progress: wait or cancel with Esc"
+msgstr "Há uma operação em andamento: aguarde ou cancele com Esc"
+
+#: src/app/actions.rs
+msgid "{} item skipped for safety"
+msgid_plural "{} items skipped for safety"
+msgstr[0] "{} item ignorado por segurança"
+msgstr[1] "{} itens ignorados por segurança"
+
+#: src/app.rs
+msgid "No permission to open this folder"
+msgstr "Sem permissão para abrir esta pasta"
+
+#: src/app.rs
+msgid "Could not open the folder: {}"
+msgstr "Não foi possível abrir a pasta: {}"
+
+#: src/app.rs
+msgid "\"{}\" not found"
+msgstr "\"{}\" não encontrado"
+
+#: src/app.rs
+msgid "Line {} is beyond the preview limit (open it in the editor)"
+msgstr "A linha {} está além do limite do preview (e abre no editor)"
+
+#: src/app.rs
+msgid "Searching the whole file..."
+msgstr "Buscando no arquivo inteiro..."
+
+#: src/app.rs
+msgid "Sorted by {}"
+msgstr "Ordenado por {}"
+
+#: src/app.rs
+msgid "Spreadsheets scroll sideways with the arrows"
+msgstr "Planilhas rolam para os lados com as setas"
+
+#: src/app.rs
+msgid "Select a file to edit"
+msgstr "Selecione um arquivo para editar"
+
+#: src/app.rs
+msgid "Following the end of the file (F or up arrow stops)"
+msgstr "Acompanhando o fim do arquivo (F ou seta para cima para)"
+
+#: src/archive.rs
+msgid "the archive is password protected"
+msgstr "o arquivo é protegido por senha"
+
+#: src/archive.rs
+msgid "unsupported compression method"
+msgstr "método de compactação não suportado"
+
+#: src/archive.rs
+msgid "invalid archive ({})"
+msgstr "arquivo compactado inválido ({})"
+
+#: src/archive.rs
+msgid "not a tar archive"
+msgstr "não é um arquivo tar"
+
+#: src/archive.rs
+msgid "Type the destination"
+msgstr "Digite o destino"
+
+#: src/archive.rs
+msgid "{} already exists"
+msgstr "{} já existe"
+
+#: src/archive.rs
+msgid "The destination folder does not exist"
+msgstr "A pasta de destino não existe"
+
+#: src/archive.rs
+msgid "End the name with .zip, .tar.gz, .tar or .gz"
+msgstr "Termine o nome com .zip, .tar.gz, .tar ou .gz"
+
+#: src/archive.rs
+msgid "A folder needs .zip or .tar.gz"
+msgstr "Uma pasta precisa de .zip ou .tar.gz"
+
+#: src/archive.rs
+msgid "this item cannot be compressed"
+msgstr "este item não pode ser compactado"
+
+#: src/archive.rs
+msgid "unknown format"
+msgstr "formato desconhecido"
+
+#: src/archive.rs
+msgid "{}: special files cannot be compressed"
+msgstr "{}: arquivos especiais não podem ser compactados"
+
+#: src/archive.rs
+msgid "the file changed while being read"
+msgstr "o arquivo mudou durante a leitura"
+
+#: src/archive.rs
+msgid "not a recognized archive"
+msgstr "não é um arquivo compactado reconhecido"
+
+#: src/files.rs
+msgid "name"
+msgstr "nome"
+
+#: src/files.rs
+msgid "size"
+msgstr "tamanho"
+
+#: src/files.rs
+msgid "date"
+msgstr "data"
+
+#: src/main.rs
+msgid "must run in an interactive terminal"
+msgstr "precisa ser executado em um terminal interativo"
+
+#: src/main.rs
+msgid "unknown language \"{}\"; use one of: {}"
+msgstr "idioma desconhecido \"{}\"; use um destes: {}"
+
+#: src/main.rs
+msgid "File explorer with preview for the terminal."
+msgstr "Explorador de arquivos com preview para o terminal."
+
+#: src/main.rs
+msgid "Usage: monknux [OPTIONS] [FOLDER or FILE]"
+msgstr "Uso: monknux [OPÇÕES] [PASTA ou ARQUIVO]"
+
+#: src/main.rs
+msgid "Options:"
+msgstr "Opções:"
+
+#: src/main.rs
+msgid "LANGUAGE"
+msgstr "IDIOMA"
+
+#: src/main.rs
+msgid "interface language: {}"
+msgstr "idioma da interface: {}"
+
+#: src/main.rs
+msgid "show this help"
+msgstr "mostra esta ajuda"
+
+#: src/main.rs
+msgid "show the version"
+msgstr "mostra a versão"
+
+#: src/main.rs
+msgid "Without --lang, the language comes from MONKNUX_LANG, LANGUAGE, LC_ALL, LC_MESSAGES or LANG."
+msgstr "Sem --lang, o idioma vem de MONKNUX_LANG, LANGUAGE, LC_ALL, LC_MESSAGES ou LANG."
+
+#: src/main.rs
+msgid "Keys:"
+msgstr "Teclas:"
+
+#: src/main.rs
+msgid "Could not open {}: {}"
+msgstr "Falha ao abrir {}: {}"
+
+#: src/main.rs
+msgid "Editor not found: {}"
+msgstr "Editor não encontrado: {}"
+
+#: src/ops.rs
+msgid "cancelled"
+msgstr "cancelado"
+
+#: src/ops.rs
+msgid "internal failure"
+msgstr "falha interna"
+
+#: src/ops.rs
+msgid "Copying {}..."
+msgstr "Copiando {}..."
+
+#: src/ops.rs
+msgid "Moving {}..."
+msgstr "Movendo {}..."
+
+#: src/ops.rs
+msgid "Removing {}..."
+msgstr "Removendo {}..."
+
+#: src/ops.rs
+msgid "Compressing {}..."
+msgstr "Compactando {}..."
+
+#: src/ops.rs
+msgid "Extracting {}..."
+msgstr "Extraindo {}..."
+
+#: src/ops.rs
+msgid "Changing permissions of {}..."
+msgstr "Mudando permissões de {}..."
+
+#: src/ops.rs
+msgid "Esc cancels"
+msgstr "Esc cancela"
+
+#: src/ops.rs
+msgid "home folder not set"
+msgstr "pasta pessoal não definida"
+
+#: src/ops.rs
+msgid "Type a name"
+msgstr "Digite um nome"
+
+#: src/ops.rs
+msgid "Invalid name"
+msgstr "Nome inválido"
+
+#: src/ops.rs
+msgid "The name cannot contain /"
+msgstr "O nome não pode conter /"
+
+#: src/ops.rs
+msgid "Name too long"
+msgstr "Nome longo demais"
+
+#: src/ops.rs
+msgid "an item with that name already exists"
+msgstr "já existe um item com esse nome"
+
+#: src/ops.rs
+msgid "permission denied"
+msgstr "sem permissão"
+
+#: src/ops.rs
+msgid "the item no longer exists"
+msgstr "o item não existe mais"
+
+#: src/ops.rs
+msgid "no space left on disk"
+msgstr "sem espaço em disco"
+
+#: src/ops.rs
+msgid "the disk is read-only"
+msgstr "o disco é somente leitura"
+
+#: src/ops.rs
+msgid "a folder cannot go inside itself"
+msgstr "a pasta não pode ir para dentro dela mesma"
+
+#: src/ops.rs
+msgid "copied, but the source was not fully removed: {}"
+msgstr "copiado, mas a origem não foi removida por completo: {}"
+
+#: src/ops.rs
+msgid "this item cannot be copied"
+msgstr "este item não pode ser copiado"
+
+#: src/ops.rs
+msgid "(copy)"
+msgstr "(cópia)"
+
+#: src/ops.rs
+msgid "(copy {})"
+msgstr "(cópia {})"
+
+#: src/ops.rs
+msgid "{}; a partial result was left in {}"
+msgstr "{}; restou um resultado parcial em {}"
+
+#: src/ops.rs
+msgid "{}: special files cannot be copied"
+msgstr "{}: arquivos especiais não podem ser copiados"
+
+#: src/ops.rs
+msgid "this item cannot be removed"
+msgstr "este item não pode ser removido"
+
+#: src/ops.rs
+msgid "it is on another disk and cannot go to the trash; use D to delete it permanently"
+msgstr "está em outro disco e não vai para a lixeira; use D para apagar de vez"
+
+#: src/ops.rs
+msgid "This item cannot be moved"
+msgstr "Este item não pode ser movido"
+
+#: src/ops.rs
+msgid "Invalid destination"
+msgstr "Destino inválido"
+
+#: src/ops.rs
+msgid "The item is already there"
+msgstr "O item já está nesse lugar"
+
+#: src/ops.rs
+msgid "An item with that name already exists at the destination"
+msgstr "Já existe um item com esse nome no destino"
+
+#: src/perms.rs
+msgid "Links have no permissions of their own: select the original item"
+msgstr "Links não têm permissões próprias: selecione o item original"
+
+#: src/perms.rs
+msgid "Permissions of special files are not changed here"
+msgstr "As permissões de arquivos especiais não são alteradas aqui"
+
+#: src/perms.rs
+msgid "Only the owner, {}, or root can change these permissions"
+msgstr "Só o dono, {}, ou o root pode mudar estas permissões"
+
+#: src/perms.rs
+msgid "System folder: changing all of its contents could stop the computer from working"
+msgstr "Pasta do sistema: mudar todo o conteúdo poderia impedir o computador de funcionar"
+
+#: src/perms.rs
+msgid "looks secret, keep it for the owner only"
+msgstr "parece secreto, deixe só para o dono"
+
+#: src/perms.rs
+msgid "looks like a program, allow running it"
+msgstr "parece um programa, permita executar"
+
+#: src/perms.rs
+msgid "not even the owner will be able to open it"
+msgstr "o próprio dono não poderá abrir"
+
+#: src/perms.rs
+msgid "any user on this computer could change it"
+msgstr "qualquer usuário do computador poderá alterar"
+
+#: src/perms.rs
+msgid "the item changed and was not modified"
+msgstr "o item mudou e não foi alterado"
+
+#: src/perms.rs
+msgid "cancelled; items already changed: {}"
+msgstr "cancelado; itens que já tinham sido alterados: {}"
+
+#: src/perms.rs
+msgid "only the owner reads and changes"
+msgstr "só o dono lê e altera"
+
+#: src/perms.rs
+msgid "the owner changes, everyone reads"
+msgstr "o dono altera, todos leem"
+
+#: src/perms.rs
+msgid "owner and group change, others have no access"
+msgstr "dono e grupo alteram, os demais não acessam"
+
+#: src/perms.rs
+msgid "read-only: nobody can change it"
+msgstr "somente leitura: tira a alteração de todos"
+
+#: src/preview/highlight.rs
+msgid "text"
+msgstr "texto"
+
+#: src/preview/markdown.rs
+msgid "image"
+msgstr "imagem"
+
+#: src/preview/mod.rs
+msgid "error"
+msgstr "erro"
+
+#: src/preview/mod.rs
+msgid "Internal failure while generating the preview."
+msgstr "Falha interna ao gerar o preview."
+
+#: src/preview/mod.rs
+msgid "No permission to read."
+msgstr "Sem permissão para ler."
+
+#: src/preview/mod.rs
+msgid "Broken link: {}"
+msgstr "Link quebrado: {}"
+
+#: src/preview/mod.rs
+msgid "The file no longer exists."
+msgstr "O arquivo não existe mais."
+
+#: src/preview/mod.rs
+msgid "No data available to read."
+msgstr "Sem dados disponíveis para leitura."
+
+#: src/preview/mod.rs
+msgid "Could not read: {}"
+msgstr "Não foi possível ler: {}"
+
+#: src/preview/mod.rs
+msgid "folder"
+msgstr "pasta"
+
+#: src/preview/mod.rs
+msgid "This item is a folder."
+msgstr "Este item é uma pasta."
+
+#: src/preview/mod.rs
+msgid "device"
+msgstr "dispositivo"
+
+#: src/preview/mod.rs
+msgid "Special file, no preview."
+msgstr "Arquivo especial, sem preview."
+
+#: src/preview/mod.rs
+msgid "compressed"
+msgstr "compactado"
+
+#: src/preview/mod.rs
+msgid "Damaged compressed file."
+msgstr "Arquivo compactado danificado."
+
+#: src/preview/mod.rs
+msgid "empty"
+msgstr "vazio"
+
+#: src/preview/mod.rs
+msgid "Empty file."
+msgstr "Arquivo vazio."
+
+#: src/preview/mod.rs
+msgid "damaged"
+msgstr "danificado"
+
+#: src/preview/mod.rs
+msgid "formatted"
+msgstr "formatado"
+
+#: src/preview/mod.rs
+msgid "truncated"
+msgstr "truncado"
+
+#: src/preview/mod.rs
+msgid "preview limited to the first {}"
+msgstr "preview limitado aos primeiros {}"
+
+#: src/preview/mod.rs
+msgid "document too complex: preview limited"
+msgstr "documento complexo demais: preview limitado"
+
+#: src/preview/mod.rs
+msgid "X extracts"
+msgstr "X extrai"
+
+#: src/preview/mod.rs
+msgid "reading interrupted: {}"
+msgstr "leitura interrompida: {}"
+
+#: src/preview/mod.rs
+msgid "list limited to {} items"
+msgstr "lista limitada a {} itens"
+
+#: src/preview/mod.rs
+msgid "{}, {} after extracting"
+msgstr "{}, {} depois de extrair"
+
+#: src/preview/mod.rs
+msgid "{} in total"
+msgstr "{} no total"
+
+#: src/preview/mod.rs
+msgid "binary"
+msgstr "binário"
+
+#: src/preview/mod.rs
+msgid "{} item"
+msgid_plural "{} items"
+msgstr[0] "{} item"
+msgstr[1] "{} itens"
+
+#: src/preview/office.rs
+msgid "Old Office format, no preview.\nSave it as .docx or .pptx to read it here."
+msgstr "Formato antigo do Office, sem preview.\nSalve como .docx ou .pptx para ler aqui."
+
+#: src/preview/office.rs
+msgid "old Office"
+msgstr "Office antigo"
+
+#: src/preview/office.rs
+msgid "Document without text."
+msgstr "Documento sem texto."
+
+#: src/preview/office.rs
+msgid "Document damaged, password protected or too large."
+msgstr "Documento danificado, protegido por senha ou grande demais."
+
+#: src/preview/office.rs
+msgid "document too long: preview limited"
+msgstr "documento muito longo: preview limitado"
+
+#: src/preview/office.rs
+msgid "damaged document"
+msgstr "documento danificado"
+
+#: src/preview/office.rs
+msgid "Slide {}"
+msgstr "Slide {}"
+
+#: src/preview/pdf.rs
+msgid "No text extracted from this PDF.\nIt may be scanned (images only), password protected or damaged."
+msgstr "Nenhum texto extraído deste PDF.\nEle pode ser digitalizado (só imagens), protegido por senha ou estar corrompido."
+
+#: src/preview/pdf.rs
+msgid "page {}"
+msgstr "página {}"
+
+#: src/preview/pdf.rs
+msgid "Pages"
+msgstr "Páginas"
+
+#: src/preview/pdf.rs
+msgid "PDF version"
+msgstr "Versão PDF"
+
+#: src/preview/pdf.rs
+msgid "Title"
+msgstr "Título"
+
+#: src/preview/pdf.rs
+msgid "Author"
+msgstr "Autor"
+
+#: src/preview/pdf.rs
+msgid "Subject"
+msgstr "Assunto"
+
+#: src/preview/pdf.rs
+msgid "Keywords"
+msgstr "Palavras-chave"
+
+#: src/preview/pdf.rs
+msgid "Created with"
+msgstr "Criado com"
+
+#: src/preview/pdf.rs
+msgid "Produced by"
+msgstr "Gerado por"
+
+#: src/preview/pdf.rs
+msgid "PDF date"
+msgstr "Data do PDF"
+
+#: src/preview/sheet.rs
+msgid "Spreadsheet without data."
+msgstr "Planilha sem dados."
+
+#: src/preview/sheet.rs
+msgid "Spreadsheet damaged, password protected or too large."
+msgstr "Planilha danificada, protegida por senha ou grande demais."
+
+#: src/preview/sheet.rs
+msgid "spreadsheet"
+msgstr "planilha"
+
+#: src/preview/sheet.rs
+msgid "preview limited to {} rows and {} columns"
+msgstr "preview limitado a {} linhas e {} colunas"
+
+#: src/preview/sheet.rs
+msgid "TRUE"
+msgstr "VERDADEIRO"
+
+#: src/preview/sheet.rs
+msgid "FALSE"
+msgstr "FALSO"
+
+#: src/preview/sheet.rs
+msgid "{} row"
+msgid_plural "{} rows"
+msgstr[0] "{} linha"
+msgstr[1] "{} linhas"
+
+#: src/preview/sheet.rs
+msgid "{} column"
+msgid_plural "{} columns"
+msgstr[0] "{} coluna"
+msgstr[1] "{} colunas"
+
+#: src/preview/source.rs
+msgid "no temporary folder"
+msgstr "sem pasta temporária"
+
+#: src/preview/source.rs
+msgid "no temporary file"
+msgstr "sem arquivo temporário"
+
+#: src/props.rs
+msgid "Name"
+msgstr "Nome"
+
+#: src/props.rs
+msgid "Folder"
+msgstr "Pasta"
+
+#: src/props.rs
+msgid "Link to"
+msgstr "Link para"
+
+#: src/props.rs
+msgid "Type"
+msgstr "Tipo"
+
+#: src/props.rs
+msgid "Broken link"
+msgstr "Link quebrado"
+
+#: src/props.rs
+msgid "Error"
+msgstr "Erro"
+
+#: src/props.rs
+msgid "Size"
+msgstr "Tamanho"
+
+#: src/props.rs
+msgid "Permissions"
+msgstr "Permissões"
+
+#: src/props.rs
+msgid "Owner"
+msgstr "Dono"
+
+#: src/props.rs
+msgid "Group"
+msgstr "Grupo"
+
+#: src/props.rs
+msgid "Created"
+msgstr "Criado"
+
+#: src/props.rs
+msgid "Modified"
+msgstr "Modificado"
+
+#: src/props.rs
+msgid "Accessed"
+msgstr "Acessado"
+
+#: src/props.rs
+msgid "{} ({} bytes)"
+msgstr "{} ({} bytes)"
+
+#: src/props.rs
+msgid "Special file"
+msgstr "Arquivo especial"
+
+#: src/props.rs
+msgid "File"
+msgstr "Arquivo"
+
+#: src/props.rs
+msgid "PDF document"
+msgstr "Documento PDF"
+
+#: src/props.rs
+msgid "Markdown document"
+msgstr "Documento Markdown"
+
+#: src/props.rs
+msgid "Text document"
+msgstr "Documento de texto"
+
+#: src/props.rs
+msgid "JSON data"
+msgstr "Dados JSON"
+
+#: src/props.rs
+msgid "YAML data"
+msgstr "Dados YAML"
+
+#: src/props.rs
+msgid ".{} file"
+msgstr "Arquivo .{}"
+
+#: src/props.rs
+msgid "Contents"
+msgstr "Conteúdo"
+
+#: src/props.rs
+msgid "no read access"
+msgstr "sem acesso para leitura"
+
+#: src/props.rs
+msgid "Encoding"
+msgstr "Codificação"
+
+#: src/props.rs
+msgid "in the first 4 MB"
+msgstr "nos primeiros 4 MB"
+
+#: src/props.rs
+msgid "Lines"
+msgstr "Linhas"
+
+#: src/props.rs
+msgid "Words"
+msgstr "Palavras"
+
+#: src/props.rs
+msgid "Characters"
+msgstr "Caracteres"
+
+#: src/props.rs
+msgid "{} files, {} folders"
+msgstr "{} arquivos, {} pastas"
+
+#: src/props.rs
+msgid "Notice"
+msgstr "Aviso"
+
+#: src/props.rs
+msgid "some folders could not be read"
+msgstr "algumas pastas não puderam ser lidas"
+
+#: src/props.rs
+msgid "could not be read (protected or damaged)"
+msgstr "não foi possível ler (protegido ou corrompido)"
+
+#: src/props.rs
+msgid "{} byte"
+msgid_plural "{} bytes"
+msgstr[0] "{} byte"
+msgstr[1] "{} bytes"
+
+#: src/ui.rs
+msgid "(empty folder)"
+msgstr "(pasta vazia)"
+
+#: src/ui.rs
+msgid "(nothing matches the filter)"
+msgstr "(nada corresponde ao filtro)"
+
+#: src/ui.rs
+msgid "Tree"
+msgstr "Árvore"
+
+#: src/ui.rs
+msgid "Files"
+msgstr "Arquivos"
+
+#: src/ui.rs
+msgid "Nothing found."
+msgstr "Nada encontrado."
+
+#: src/ui.rs
+msgid "Content"
+msgstr "Conteúdo"
+
+#: src/ui.rs
+msgid "searching..."
+msgstr "buscando..."
+
+#: src/ui.rs
+msgid "{} checked"
+msgstr "{} verificados"
+
+#: src/ui.rs
+msgid "{} not accessible"
+msgstr "{} sem acesso"
+
+#: src/ui.rs
+msgid "list"
+msgstr "lista"
+
+#: src/ui.rs
+msgid "icons"
+msgstr "ícones"
+
+#: src/ui.rs
+msgid "Loading..."
+msgstr "Carregando..."
+
+#: src/ui.rs
+msgid "following"
+msgstr "acompanhando"
+
+#: src/ui.rs
+msgid "{}% of {}"
+msgstr "{}% de {}"
+
+#: src/ui.rs
+msgid "line {}"
+msgstr "linha {}"
+
+#: src/ui.rs
+msgid "cut"
+msgstr "recortado"
+
+#: src/ui.rs
+msgid "copied"
+msgstr "copiado"
+
+#: src/ui.rs
+msgid "inaccessible"
+msgstr "inacessível"
+
+#: src/ui.rs
+msgid "Enter confirms · Esc cancels"
+msgstr "Enter confirma · Esc cancela"
+
+#: src/ui.rs
+msgid "Filter"
+msgstr "Filtrar"
+
+#: src/ui.rs
+msgid "Search"
+msgstr "Buscar"
+
+#: src/ui.rs
+msgid "Find"
+msgstr "Localizar"
+
+#: src/ui.rs
+msgid "Enter opens · Tab next · Esc exits"
+msgstr "Enter abre · Tab próximo · Esc sai"
+
+#: src/ui.rs
+msgid "filter: {}"
+msgstr "filtro: {}"
+
+#: src/ui.rs
+msgid "Help (arrows scroll, any other key closes)"
+msgstr "Ajuda (setas rolam, outra tecla fecha)"
+
+#: src/ui.rs
+msgid "the folder and all its contents"
+msgstr "a pasta e todo o seu conteúdo"
+
+#: src/ui.rs
+msgid "the item"
+msgstr "o item"
+
+#: src/ui.rs
+msgid "Remove {}:"
+msgstr "Remover {}:"
+
+#: src/ui.rs
+msgid "Enter, y"
+msgstr "Enter, s"
+
+#: src/ui.rs
+msgid "move to the trash"
+msgstr "enviar para a lixeira"
+
+#: src/ui.rs
+msgid "delete permanently (cannot be undone)"
+msgstr "apagar de vez (não dá para desfazer)"
+
+#: src/ui.rs
+msgid "cancel"
+msgstr "cancelar"
+
+#: src/ui.rs
+msgid "Remove"
+msgstr "Remover"
+
+#: src/ui.rs
+msgid "Open"
+msgstr "Entrar"
+
+#: src/ui.rs
+msgid "Execute"
+msgstr "Executar"
+
+#: src/ui.rs
+msgid "Read"
+msgstr "Ler"
+
+#: src/ui.rs
+msgid "Change"
+msgstr "Alterar"
+
+#: src/ui.rs
+msgid "Owner: {}"
+msgstr "Dono: {}"
+
+#: src/ui.rs
+msgid "Group: {}"
+msgstr "Grupo: {}"
+
+#: src/ui.rs
+msgid "Others"
+msgstr "Outros"
+
+#: src/ui.rs
+msgid "Folders {} · files {}"
+msgstr "Pastas {} · arquivos {}"
+
+#: src/ui.rs
+msgid "Result: {}"
+msgstr "Resultado: {}"
+
+#: src/ui.rs
+msgid "Warning: {}"
+msgstr "Cuidado: {}"
+
+#: src/ui.rs
+msgid "Applies to everything in the folder; cannot be undone"
+msgstr "Vale para tudo dentro da pasta e não dá para desfazer"
+
+#: src/ui.rs
+msgid "Suggestion: {}"
+msgstr "Sugestão: {}"
+
+#: src/ui.rs
+msgid "include all contents: {}"
+msgstr "incluir todo o conteúdo: {}"
+
+#: src/ui.rs
+msgid "yes"
+msgstr "sim"
+
+#: src/ui.rs
+msgid "no"
+msgstr "não"
+
+#: src/ui.rs
+msgid "executable: {}"
+msgstr "executável: {}"
+
+#: src/ui.rs
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/ui.rs
+msgid "Apply"
+msgstr "Aplicar"
+
+#: src/ui.rs
+msgid "Reading contents..."
+msgstr "Lendo conteúdo..."
+
+#: src/ui.rs
+msgid "Properties (any key closes)"
+msgstr "Propriedades (qualquer tecla fecha)"
+
+#: src/ui.rs
+msgid "Arrows"
+msgstr "Setas"
+
+#: src/ui.rs
+msgid "move"
+msgstr "mover"
+
+#: src/ui.rs
+msgid "Space"
+msgstr "Espaço"
+
+#: src/ui.rs
+msgid "check/uncheck"
+msgstr "marcar/desmarcar"
+
+#: src/ui.rs
+msgid "buttons"
+msgstr "botões"
+
+#: src/ui.rs
+msgid "help"
+msgstr "ajuda"
+
+#: src/ui.rs
+msgid "scroll"
+msgstr "rolar"
+
+#: src/ui.rs
+msgid "back"
+msgstr "voltar"
+
+#: src/ui.rs
+msgid "search"
+msgstr "buscar"
+
+#: src/ui.rs
+msgid "next/prev."
+msgstr "próx./ant."
+
+#: src/ui.rs
+msgid "properties"
+msgstr "propriedades"
+
+#: src/ui.rs
+msgid "edit"
+msgstr "editar"
+
+#: src/ui.rs
+msgid "quit"
+msgstr "sair"
+
+#: src/ui.rs
+msgid "open"
+msgstr "abrir"
+
+#: src/ui.rs
+msgid "show in folder"
+msgstr "mostrar na pasta"
+
+#: src/ui.rs
+msgid "new search"
+msgstr "nova busca"
+
+#: src/ui.rs
+msgid "close search"
+msgstr "fechar busca"
+
+#: src/ui.rs
+msgid "navigate"
+msgstr "navegar"
+
+#: src/ui.rs
+msgid "in contents"
+msgstr "no conteúdo"
+
+#: src/ui.rs
+msgid "create"
+msgstr "criar"
+
+#: src/ui.rs
+msgid "rename"
+msgstr "renomear"
+
+#: src/ui.rs
+msgid "remove"
+msgstr "remover"
+
+#: src/ui.rs
+msgid "Navigate"
+msgstr "Navegar"
+
+#: src/ui.rs
+msgid "Arrows, hjkl"
+msgstr "Setas, hjkl"
+
+#: src/ui.rs
+msgid "move; right opens, left goes back"
+msgstr "mover; direita abre, esquerda volta"
+
+#: src/ui.rs
+msgid "open folder or file"
+msgstr "abrir pasta ou arquivo"
+
+#: src/ui.rs
+msgid "open without leaving the list; then scroll"
+msgstr "abrir sem sair da lista; depois, rolar"
+
+#: src/ui.rs
+msgid "switch between sidebar and panel"
+msgstr "alternar entre barra lateral e painel"
+
+#: src/ui.rs
+msgid "go back / close the document"
+msgstr "voltar / fechar o documento"
+
+#: src/ui.rs
+msgid "filter, find in the tree or search the text"
+msgstr "filtrar, localizar na árvore ou buscar no texto"
+
+#: src/ui.rs
+msgid "type a path (Tab completes)"
+msgstr "digitar um caminho (Tab completa)"
+
+#: src/ui.rs
+msgid "go to the home folder"
+msgstr "ir para a pasta pessoal"
+
+#: src/ui.rs
+msgid "Search this folder and subfolders"
+msgstr "Buscar nesta pasta e subpastas"
+
+#: src/ui.rs
+msgid "files and folders by name (accepts * and ?)"
+msgstr "arquivos e pastas pelo nome (aceita * e ?)"
+
+#: src/ui.rs
+msgid "text inside files, PDF, Office and .gz"
+msgstr "texto dentro de arquivos, PDF, Office e .gz"
+
+#: src/ui.rs
+msgid "in the results: show in folder"
+msgstr "nos resultados: mostrar na pasta"
+
+#: src/ui.rs
+msgid "Display"
+msgstr "Exibir"
+
+#: src/ui.rs
+msgid "sidebar as tree or list"
+msgstr "barra lateral em árvore ou lista"
+
+#: src/ui.rs
+msgid "panel as icons or list"
+msgstr "painel em ícones ou lista"
+
+#: src/ui.rs
+msgid "show hidden files"
+msgstr "mostrar arquivos ocultos"
+
+#: src/ui.rs
+msgid "sort by name, size or date"
+msgstr "ordenar por nome, tamanho ou data"
+
+#: src/ui.rs
+msgid "reload"
+msgstr "recarregar"
+
+#: src/ui.rs
+msgid "Files and folders"
+msgstr "Arquivos e pastas"
+
+#: src/ui.rs
+msgid "create a blank document"
+msgstr "criar documento em branco"
+
+#: src/ui.rs
+msgid "create folder"
+msgstr "criar pasta"
+
+#: src/ui.rs
+msgid "move somewhere else"
+msgstr "mover para outro lugar"
+
+#: src/ui.rs
+msgid "remove (asks for confirmation)"
+msgstr "remover (pede confirmação)"
+
+#: src/ui.rs
+msgid "permissions: who reads, changes and runs"
+msgstr "permissões: quem lê, altera e executa"
+
+#: src/ui.rs
+msgid "copy"
+msgstr "copiar"
+
+#: src/ui.rs
+msgid "paste"
+msgstr "colar"
+
+#: src/ui.rs
+msgid "compress to .zip, .tar.gz, .tar or .gz"
+msgstr "compactar em .zip, .tar.gz, .tar ou .gz"
+
+#: src/ui.rs
+msgid "extract an archive"
+msgstr "extrair arquivo compactado"
+
+#: src/ui.rs
+msgid "open in $EDITOR"
+msgstr "abrir no $EDITOR"
+
+#: src/ui.rs
+msgid "Read a document"
+msgstr "Ler documento"
+
+#: src/ui.rs
+msgid "start / end"
+msgstr "início / fim"
+
+#: src/ui.rs
+msgid "follow the end of the file (logs)"
+msgstr "acompanhar o fim do arquivo (logs)"
+
+#: src/ui.rs
+msgid "previous page"
+msgstr "página anterior"
+
+#: src/ui.rs
+msgid "scroll 3 lines"
+msgstr "rolar 3 linhas"
+
+#: src/ui.rs
+msgid "next / previous match"
+msgstr "próxima / anterior ocorrência"
+
+#: src/ui.rs
+msgid "toggle line wrapping"
+msgstr "ligar/desligar quebra de linha"
+
+#: src/ui.rs
+msgid "rendered / source code"
+msgstr "renderizado / código-fonte"
+
+#: src/ui.rs
+msgid "{} result"
+msgid_plural "{} results"
+msgstr[0] "{} resultado"
+msgstr[1] "{} resultados"
