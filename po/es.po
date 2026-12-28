@@ -239,6 +239,10 @@ msgid "the file changed while being read"
 msgstr "el archivo cambió durante la lectura"
 
 #: src/archive.rs
+msgid "the content would fill the disk"
+msgstr "el contenido llenaría el disco"
+
+#: src/archive.rs
 msgid "not a recognized archive"
 msgstr "no es un archivo comprimido reconocido"
 

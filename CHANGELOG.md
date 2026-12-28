@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-28
+
+### Security
+
+- Copying no longer keeps the setuid and setgid bits. A copy made by root of another
+  user's setuid program became a setuid root program. Moving to another filesystem keeps
+  the bits only when the owner is kept too.
+- Extraction stops, and removes what it wrote, before the content fills the disk.
+
 ## [0.1.0] - 2026-12-22
 
 First public version, planned as 0.1.0.

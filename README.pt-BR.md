@@ -20,7 +20,7 @@ em emuladores de terminal e via SSH. A interface fala português, inglês, espan
 └────────────────────────────┘└────────────────────────────────────┘
 ```
 
-> **Situação: alfa (0.1.0).** Sugestões e relatos de problemas são muito bem-vindos.
+> **Situação: alfa (0.1.1).** Sugestões e relatos de problemas são muito bem-vindos.
 > A documentação detalhada está em inglês.
 
 ## O que faz

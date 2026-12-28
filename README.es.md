@@ -21,7 +21,7 @@ portugués y francés.
 └────────────────────────────┘└────────────────────────────────────┘
 ```
 
-> **Estado: alfa (0.1.0).** Los comentarios y reportes de errores son muy bienvenidos.
+> **Estado: alfa (0.1.1).** Los comentarios y reportes de errores son muy bienvenidos.
 > La documentación detallada está en inglés.
 
 ## Qué hace

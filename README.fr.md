@@ -21,7 +21,7 @@ portugais et espagnol.
 └────────────────────────────┘└────────────────────────────────────┘
 ```
 
-> **État : alpha (0.1.0).** Les retours et rapports de bogues sont les bienvenus.
+> **État : alpha (0.1.1).** Les retours et rapports de bogues sont les bienvenus.
 > La documentation détaillée est en anglais.
 
 ## Fonctionnalités

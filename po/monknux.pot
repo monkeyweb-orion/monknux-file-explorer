@@ -230,6 +230,10 @@ msgid "the file changed while being read"
 msgstr ""
 
 #: src/archive.rs
+msgid "the content would fill the disk"
+msgstr ""
+
+#: src/archive.rs
 msgid "not a recognized archive"
 msgstr ""
 

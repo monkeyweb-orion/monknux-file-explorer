@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 54c2ea4..eaa94cc 100644
+index e6e9e7c..a7ec46f 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -29,6 +29,7 @@ help:
@@ -10,7 +10,7 @@ index 54c2ea4..eaa94cc 100644
  	@echo "  make rust-bins       - Compile Rust workspace binaries ($(RUST_TARGET))"
  	@echo "  make rust-bins-arm64 - Shortcut: make ARCH=arm64 rust-bins"
  	@echo "  make rust-bins-all   - Compile Rust binaries for both x86_64 and aarch64"
-@@ -59,6 +60,13 @@ fwbull:
+@@ -69,6 +70,13 @@ fwbull:
  fwbull-arm64:
  	$(MAKE) ARCH=arm64 fwbull
  
@@ -25,22 +25,22 @@ index 54c2ea4..eaa94cc 100644
  	cargo build --release --target $(RUST_TARGET)
  
 diff --git a/THIRD-PARTY-LICENSES.md b/THIRD-PARTY-LICENSES.md
-index 7edd146..2e182da 100644
+index 4215bec..5900927 100644
 --- a/THIRD-PARTY-LICENSES.md
 +++ b/THIRD-PARTY-LICENSES.md
 @@ -17,6 +17,7 @@ Pre-built Monknux OS releases (`.iso`, `.qcow2`, and `.raw.zst` images) are **ag
  |---|---|---|
  | **Debian 13 (`trixie`) base & kernel packages** | GPL-2.0 (Linux kernel, `e2fsprogs`), GPL-3.0+ (`grub2`, `bash`, `coreutils`), LGPL-2.1+ (`glibc`), BSD/ISC (`openssh-server`), MIT, Apache-2.0, etc. | Full license texts and copyright notices are preserved inside every image at `/usr/share/doc/<package>/copyright`. |
- | **[`fwbull`](https://github.com/monkeyweb-orion/fwbull)** | `GPL-3.0-or-later OR MIT` | Built from pinned upstream commit; license notice installed at `/usr/share/doc/fwbull/copyright`. |
+ | **[`fwbull`](https://github.com/monkeyweb-orion/fwbull)** | `GPL-3.0-or-later OR MIT` | Built from pinned upstream commit (`FWBULL_REF` in [`build/build-fwbull.sh`](build/build-fwbull.sh)); license notice installed at `/usr/share/doc/fwbull/copyright`. |
 +| **[`monknux-file-explorer`](https://github.com/monkeyweb-orion/monknux-file-explorer)** | MIT | Built from pinned upstream commit; bundled crate and syntax licenses installed under `/usr/share/doc/monknux-file-explorer/`. |
- | **Docker Engine** (`vps-docker` flavor & offline ISO repo) | Apache-2.0 (and component licenses) | Official packages from `download.docker.com` (`docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, `docker-compose-plugin`). |
+ | **UEFI Secure Boot (`shim-signed` & signed GRUB)** | BSD-2-Clause (`shim`), GPL-3.0+ (`grub2`) | Official Debian-signed `shim-signed`, `grub-efi-{amd64,arm64}-signed`, and `gcd{x64,aa64}.efi.signed` binaries (signed via Debian's UEFI Secure Boot chain). |
+ | **Docker Engine** (`vps-docker` flavor & offline ISO repo) | Apache-2.0 (and component licenses) | Official packages from `download.docker.com` (`docker-ce`, `docker-ce-cli`, `containerd.io`, `docker-buildx-plugin`, `docker-compose-plugin`), GPG fingerprint pinned. |
  | **Podman** (`vps-podman` flavor & offline ISO repo) | Apache-2.0 (and component licenses) | Official Debian 13 packages (`podman`, `uidmap`, `slirp4netns`, `passt`, `fuse-overlayfs`). |
- | **Rust crate dependencies & `musl` libc** | Permissive (`MIT`, `Apache-2.0`, `BSL-1.0`, `Zlib`, `Unlicense`, `Unicode-3.0`, `ISC`, `BSD-3-Clause`) | Statically linked into `monknuxctl`, `monknux-install`, and `fwbull`. |
 diff --git a/build/build-debs.sh b/build/build-debs.sh
-index a32567c..4f9941c 100755
+index 6255d52..7bdaa83 100755
 --- a/build/build-debs.sh
 +++ b/build/build-debs.sh
-@@ -105,6 +105,12 @@ if [ -n "$FWBULL_DEB" ]; then
+@@ -119,6 +119,12 @@ if [ -n "$FWBULL_DEB" ]; then
      cp "$FWBULL_DEB" "${OUT_DIR}/fwbull.deb"
  fi
  
@@ -95,7 +95,7 @@ index 0000000..40d9177
 +OUT_DEB="$OUT_DEB" "${SRC_DIR}/packaging/build-deb.sh" "$DEB_ARCH"
 +ls -lh "$OUT_DEB"
 diff --git a/build/build-rootfs.sh b/build/build-rootfs.sh
-index 91f2897..bb6ffdd 100755
+index 7d1441b..5b9cf74 100755
 --- a/build/build-rootfs.sh
 +++ b/build/build-rootfs.sh
 @@ -28,7 +28,7 @@ read_pkg_file() {
@@ -107,7 +107,7 @@ index 91f2897..bb6ffdd 100755
  EXTRA_DOCKER_REPO=0
  
  case "$PROFILE" in
-@@ -146,6 +146,8 @@ for deb in "${MONKNUX_DEBS[@]}"; do
+@@ -164,6 +164,8 @@ for deb in "${MONKNUX_DEBS[@]}"; do
      if [ ! -f "${DEB_DIR}/${deb}" ]; then
          if [ "$deb" = "fwbull.deb" ]; then
              echo "ERROR: ${DEB_DIR}/${deb} not found. Run 'make fwbull' first." >&2

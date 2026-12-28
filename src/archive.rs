@@ -422,9 +422,51 @@ struct Later {
     refused: usize,
 }
 
+/// Quanto ainda pode ser gravado. Um compactado pequeno pode virar terabytes.
+struct Room(u64);
+
+impl Room {
+    /// Espaço livre no disco de `dir`, menos uma reserva para o sistema:
+    /// 5% do disco, no máximo 1 GB.
+    fn on(dir: &Path) -> Room {
+        use std::os::fd::AsRawFd;
+        let Ok(f) = File::open(dir) else { return Room(u64::MAX) };
+        // SAFETY: `st` é só saída, e o descritor está aberto durante a chamada.
+        let st = unsafe {
+            let mut st: libc::statvfs = std::mem::zeroed();
+            if libc::fstatvfs(f.as_raw_fd(), &mut st) != 0 {
+                return Room(u64::MAX);
+            }
+            st
+        };
+        // Alguns sistemas de arquivos de rede não informam o tamanho.
+        if st.f_blocks == 0 {
+            return Room(u64::MAX);
+        }
+        #[allow(clippy::unnecessary_cast)]
+        let bytes = |blocks| (blocks as u64).saturating_mul(st.f_frsize as u64);
+        Room(bytes(st.f_bavail).saturating_sub((bytes(st.f_blocks) / 20).min(1 << 30)))
+    }
+
+    fn take(&mut self, n: u64) -> io::Result<()> {
+        self.0 = self.0.checked_sub(n).ok_or_else(|| io::Error::other(tr!("the content would fill the disk")))?;
+        Ok(())
+    }
+}
+
 /// Extrai para `to`, que não pode existir: uma pasta ou, para um arquivo
 /// compactado sozinho (`log.gz`), o próprio arquivo.
 pub fn extract(from: &Path, to: &Path, p: &std::sync::Arc<Progress>, created: &mut bool) -> io::Result<()> {
+    extract_within(from, to, p, created, Room::on(to.parent().unwrap_or(Path::new("/"))))
+}
+
+fn extract_within(
+    from: &Path,
+    to: &Path,
+    p: &std::sync::Arc<Progress>,
+    created: &mut bool,
+    mut room: Room,
+) -> io::Result<()> {
     let mut f = File::open(from)?;
     let start = head(&mut f, 512)?;
     let mut later = Later::default();
@@ -460,7 +502,7 @@ pub fn extract(from: &Path, to: &Path, p: &std::sync::Arc<Progress>, created: &m
                 e.take(4096).read_to_end(&mut target)?;
                 later.links.push((dest, OsStr::from_bytes(&target).into()));
             } else {
-                write_file(&dest, &mut e, mode.unwrap_or(0o644), time, p, true)?;
+                write_file(&dest, &mut e, mode.unwrap_or(0o644), time, p, true, &mut room)?;
             }
         }
     } else if let Some(mut t) = open_tar(from, Some(p.clone()))? {
@@ -496,7 +538,7 @@ pub fn extract(from: &Path, to: &Path, p: &std::sync::Arc<Progress>, created: &m
                     None => later.refused += 1,
                 }
             } else if kind.is_file() || kind.is_contiguous() || kind.is_gnu_sparse() {
-                write_file(&dest, &mut e, mode, time, p, false)?;
+                write_file(&dest, &mut e, mode, time, p, false, &mut room)?;
             } else {
                 // Dispositivos e pipes não são recriados.
                 later.refused += 1;
@@ -508,14 +550,15 @@ pub fn extract(from: &Path, to: &Path, p: &std::sync::Arc<Progress>, created: &m
         let mut r = decoder(c, Counted { inner: f, progress: Some(p.clone()) });
         let mut out = OpenOptions::new().write(true).create_new(true).mode(m.mode() & 0o777).open(to)?;
         *created = true;
-        io::copy(&mut r, &mut out)?;
+        // O progresso já é contado na leitura.
+        copy_checked(&mut r, &mut out, p, &Progress::default(), &mut room)?;
         let _ = out.set_times(FileTimes::new().set_modified(m.modified()?));
         return Ok(());
     } else {
         return Err(io::Error::other(tr!("not a recognized archive")));
     }
     p.refuse(later.refused);
-    finish(later)?;
+    finish(later, &mut room)?;
     unwrap_single(to)
 }
 
@@ -526,6 +569,7 @@ fn write_file(
     time: Option<SystemTime>,
     p: &Progress,
     count: bool,
+    room: &mut Room,
 ) -> io::Result<()> {
     if let Some(d) = dest.parent() {
         fs::create_dir_all(d)?;
@@ -538,14 +582,20 @@ fn write_file(
     // criação, as permissões também respeitam o umask do usuário.
     let mut f = OpenOptions::new().write(true).create_new(true).mode(mode & 0o777).open(dest)?;
     let silent = Progress::default();
-    copy_checked(r, &mut f, p, if count { p } else { &silent })?;
+    copy_checked(r, &mut f, p, if count { p } else { &silent }, room)?;
     if let Some(t) = time {
         let _ = f.set_times(FileTimes::new().set_modified(t));
     }
     Ok(())
 }
 
-fn copy_checked(r: &mut dyn Read, w: &mut File, cancel: &Progress, count: &Progress) -> io::Result<()> {
+fn copy_checked(
+    r: &mut dyn Read,
+    w: &mut File,
+    cancel: &Progress,
+    count: &Progress,
+    room: &mut Room,
+) -> io::Result<()> {
     let mut buf = vec![0; 256 * 1024];
     loop {
         cancel.check()?;
@@ -553,19 +603,26 @@ fn copy_checked(r: &mut dyn Read, w: &mut File, cancel: &Progress, count: &Progr
         if n == 0 {
             return Ok(());
         }
+        room.take(n as u64)?;
         w.write_all(&buf[..n])?;
         count.add(n as u64);
     }
 }
 
-fn finish(later: Later) -> io::Result<()> {
+fn finish(later: Later, room: &mut Room) -> io::Result<()> {
     for (dest, source) in &later.hard {
         // A origem precisa ser um arquivo comum já extraído.
-        if fs::symlink_metadata(source).is_ok_and(|m| m.is_file()) {
+        if let Ok(m) = fs::symlink_metadata(source)
+            && m.is_file()
+        {
             if let Some(d) = dest.parent() {
                 fs::create_dir_all(d)?;
             }
-            fs::hard_link(source, dest).or_else(|_| fs::copy(source, dest).map(|_| ()))?;
+            if fs::hard_link(source, dest).is_err() {
+                // Sem suporte a links (FAT, por exemplo), cada um vira uma cópia.
+                room.take(m.len())?;
+                fs::copy(source, dest)?;
+            }
         }
     }
     // Todas as pastas existem de verdade antes do primeiro link simbólico.
@@ -655,6 +712,23 @@ mod tests {
         fs::create_dir(d.join("x")).unwrap();
         unpack(&d.join("a.zip"), &d.join("x/proj")).unwrap();
         assert!(d.join("x/proj/ação.txt").exists());
+    }
+
+    #[test]
+    fn extraction_never_fills_the_disk() {
+        let d = dir("cheio");
+        let src = d.join("proj/sub/run.sh");
+        let size = fs::metadata(&src).unwrap().len();
+        for ext in ["zip", "tar", "tar.gz", "gz"] {
+            let a = d.join(format!("run.sh.{ext}"));
+            compress(&src, &a, &Progress::default(), &mut false).unwrap();
+            let go = |name: &str, room| {
+                extract_within(&a, &d.join(format!("{name}-{ext}")), &Arc::default(), &mut false, Room(room))
+            };
+            go("cabe", size).unwrap();
+            assert!(go("excede", size - 1).is_err(), "{ext}");
+        }
+        assert!(Room::on(&d).0 > 0);
     }
 
     #[test]

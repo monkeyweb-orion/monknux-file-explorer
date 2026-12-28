@@ -27,8 +27,10 @@ reply within 72 hours.
 - Extraction writes only inside the new destination folder. Items with absolute paths or
   `..` are skipped, symbolic links are created last so nothing is written through them,
   and setuid bits and device files are dropped. A symbolic link may still *point* outside
-  the folder. Permissions respect your umask. There is no limit on extracted size; `Esc`
-  cancels and cleans up.
+  the folder. Permissions respect your umask. Extraction stops and cleans up before using
+  the last 5% of the disk (at most 1 GB); `Esc` also cancels and cleans up.
+- Copies lose the setuid and setgid bits, as with `cp`. A move to another filesystem keeps
+  them only if the owner could be kept.
 - Permissions change only after an explicit confirmation. Symbolic links are never followed.
   Applying to a whole folder stays on one filesystem, is refused on system folders and never
   opens up items that look like keys or passwords, which are recognised by name only. Setuid,

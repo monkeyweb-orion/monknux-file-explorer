@@ -20,7 +20,7 @@ emulators and over SSH. The interface speaks English, Portuguese, Spanish and Fr
 └────────────────────────────┘└────────────────────────────────────┘
 ```
 
-> **Status: alpha (0.1.0).** Feedback and bug reports are very welcome.
+> **Status: alpha (0.1.1).** Feedback and bug reports are very welcome.
 
 ## Features
 

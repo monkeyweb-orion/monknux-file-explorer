@@ -551,7 +551,7 @@ pub fn is_binary(data: &[u8]) -> bool {
 /// UTF-8 e UTF-16; o resto é tratado como Windows-1252/Latin-1.
 pub fn decode(data: Vec<u8>) -> (String, &'static str) {
     let utf16 = |f: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = data[2..].chunks_exact(2).map(|c| f([c[0], c[1]])).collect();
+        let units: Vec<u16> = data[2..].as_chunks().0.iter().map(|&c| f(c)).collect();
         String::from_utf16_lossy(&units)
     };
     if data.starts_with(&[0xff, 0xfe]) {

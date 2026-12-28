@@ -53,3 +53,22 @@ jobs:
         with:
           name: packages-${{ matrix.arch }}
           path: dist/*
+
+  # Instala o pacote em um Debian 13 limpo, em hardware de cada arquitetura.
+  install:
+    needs: package
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: dist
+      - run: |
+          docker run --rm --network none -v "$PWD:/src:ro" debian:trixie-slim \
+            bash -c '/src/packaging/test-deb.sh /src/dist/*.deb'

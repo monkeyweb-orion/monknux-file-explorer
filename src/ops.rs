@@ -11,7 +11,7 @@ use std::ffi::{CString, OsStr, OsString};
 use std::fs::{self, DirBuilder, File, FileTimes, OpenOptions};
 use std::io::{self, ErrorKind, Read, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, chown, symlink};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt, fchown, symlink};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
@@ -333,16 +333,20 @@ fn at(path: &Path, e: io::Error) -> io::Error {
     io::Error::other(format!("{}: {}", label(path), explain(&e)))
 }
 
+/// Permissões do item copiado. Setuid e setgid valem para o dono original: em
+/// uma cópia feita pelo root, dariam poderes de root ao programa de outra pessoa.
+fn copied_mode(mode: u32, same_owner: bool) -> u32 {
+    mode & if same_owner { 0o7777 } else { 0o1777 }
+}
+
 fn copy_tree(from: &Path, to: &Path, keep_owner: bool, p: &Progress, created: &mut bool) -> io::Result<()> {
     p.check()?;
     let m = fs::symlink_metadata(from)?;
     let ft = m.file_type();
     let finish = |f: &File| -> io::Result<()> {
-        if keep_owner {
-            // Só root consegue trocar o dono; para os demais não é um erro.
-            let _ = chown(to, Some(m.uid()), Some(m.gid()));
-        }
-        f.set_permissions(m.permissions())?;
+        // Só root consegue trocar o dono; para os demais não é um erro.
+        let same_owner = keep_owner && fchown(f, Some(m.uid()), Some(m.gid())).is_ok();
+        f.set_permissions(fs::Permissions::from_mode(copied_mode(m.mode(), same_owner)))?;
         if let Ok(t) = m.modified() {
             let _ = f.set_times(FileTimes::new().set_modified(t));
         }
@@ -511,7 +515,6 @@ pub fn complete(text: &str, base: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::os::unix::fs::PermissionsExt;
 
     fn dir(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("monknux-ops-{}-{name}", std::process::id()));
@@ -542,6 +545,23 @@ mod tests {
         }
         assert!(go(Op::Copy { from: d.join("a"), dir: d.join("a/sub") }).is_err());
         assert!(!d.join("a/sub/a").exists());
+    }
+
+    #[test]
+    fn copy_drops_setuid_and_setgid() {
+        let d = dir("setuid");
+        let mode = |p: &str| fs::symlink_metadata(d.join(p)).unwrap().mode() & 0o7777;
+        let set = |p: &str, m| fs::set_permissions(d.join(p), fs::Permissions::from_mode(m)).unwrap();
+        set("a/sub/x.txt", 0o6755);
+        set("a/sub", 0o3755);
+        go(Op::Copy { from: d.join("a"), dir: d.join("b") }).unwrap();
+        assert_eq!((mode("b/a/sub/x.txt"), mode("b/a/sub")), (0o755, 0o1755));
+        assert_eq!(mode("a/sub/x.txt"), 0o6755, "a origem não muda");
+        // Mover entre discos mantém o dono e, por isso, as permissões.
+        copy_all(&d.join("a"), &d.join("b/movido"), true, &Progress::default()).unwrap();
+        assert_eq!(mode("b/movido/sub/x.txt"), 0o6755);
+        // Se o dono não pôde ser mantido, vale a regra da cópia.
+        assert_eq!(copied_mode(0o106755, false), 0o755);
     }
 
     #[test]

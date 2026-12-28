@@ -154,11 +154,13 @@ format: `.zip` (suggested), `.tar.gz`, `.tgz`, `.tar`, or `.gz` for a single fil
 **Extracting** always creates a new folder, named after the archive unless you change it.
 A single file such as `log.gz` becomes a file. Supported: zip, tar, tar.gz, tar.bz2,
 tar.xz, tar.zst, gz, bz2, xz and zst. Password-protected archives are refused. Items that
-would land outside the folder are skipped and counted in the final message.
+would land outside the folder are skipped and counted in the final message. If the content
+would fill the disk, extraction stops and removes what it wrote.
 
 **Long operations** run in the background with a percentage. `Esc` cancels, and the
 partial result is cleaned up. A move between filesystems removes the original only after
-the whole copy succeeds. Permissions, modification times and symbolic links are kept;
+the whole copy succeeds. Permissions, modification times and symbolic links are kept,
+except that copies lose the setuid and setgid bits;
 extended attributes, ACLs and hard-link relations are not.
 
 ## Permissions

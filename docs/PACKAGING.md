@@ -62,7 +62,28 @@ The packages have no dependencies, configuration files, services or maintainer s
 They suggest `poppler-utils`, which supplies `pdftotext`. Translations are compiled into
 the binary, so there are no locale files to install.
 
-## Integrate with Monknux OS
+Test a package on a clean Debian 13, as CI does for both architectures:
+
+```sh
+docker run --rm --network none -v "$PWD:/src:ro" debian:trixie-slim \
+    /src/packaging/test-deb.sh /src/dist/monknux-file-explorer_<version>_amd64.deb
+```
+
+## Publish in the Monknux APT repository
+
+`monknux-file-explorer` is an optional package of Monknux OS: it is offered by
+`https://apt.monknux.monkey.eng.br` and no image installs it. After publishing the GitHub
+release, run the workflow **Publish an Optional Package to the APT Repository**
+(`apt-publish-package.yml`) in
+[monknux-distro](https://github.com/monkeyweb-orion/monknux-distro) with the version,
+first with `dry_run` on, then off. It takes the `.deb` files from the release, checks them
+and signs the new index, without rebuilding or publishing any other package.
+
+A published version is immutable. To change anything, release a new version.
+
+## Preinstall in Monknux OS images
+
+This is not needed for the APT repository. Use it only to ship the program inside the images.
 
 [`packaging/monknux-os/integration.patch`](../packaging/monknux-os/integration.patch) adds
 the package to [monknux-distro](https://github.com/monkeyweb-orion/monknux-distro). It
@@ -116,4 +137,5 @@ To update the shipped version later, change `FILE_EXPLORER_REF` and delete
 4. Commit, tag `v<version>` and push the tag. The release workflow runs the tests,
    builds every artifact for both architectures and opens a **draft** GitHub release
    whose notes are that version's section of `CHANGELOG.md`. Review and publish it.
-5. Update `FILE_EXPLORER_REF` in `monknux-distro`.
+5. Publish it in the APT repository, as described above. If the images preinstall it, also
+   update `FILE_EXPLORER_REF` in `monknux-distro`.
